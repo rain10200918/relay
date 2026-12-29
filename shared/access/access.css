@@ -1,0 +1,397 @@
+/* Shared by the two independently built consoles. Keep the signed-in workspace untouched. */
+.relay-access {
+  --page: #0e0f12;
+  --title: #f9fafc;
+  --caption: #a1a5ae;
+  --field: #191b20;
+  --border: #303238;
+  --label: #e8e9ee;
+  --hint: #8a909d;
+  --focus: #728eff;
+  --highlight: #91abff;
+  --action: #4565f6;
+  --art-inset: clamp(28px, 3.2vw, 60px);
+  color-scheme: dark;
+  display: grid;
+  grid-template-columns: 56% 1fr;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: clamp(12px, 1.4vw, 24px);
+  color: var(--title);
+  background-color: var(--page);
+  -webkit-font-smoothing: antialiased;
+}
+.relay-access.access-ops {
+  --page: #fff;
+  --title: #151e33;
+  --label: #283650;
+  --caption: #63718a;
+  --field: #fafbfe;
+  --border: #dae0eb;
+  --hint: #78869e;
+  --focus: #4565f6;
+  --highlight: #3253d9;
+  --action: #385bfa;
+  color-scheme: light;
+}
+.access-scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: clamp(17px, 1.6vw, 28px);
+  background: #112641;
+  color: white;
+}
+.access-art,
+.access-scene::after {
+  position: absolute;
+  display: block;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  pointer-events: none;
+}
+.access-art {
+  z-index: -2;
+  object-fit: cover;
+  object-position: 50% 41%;
+}
+.access-scene::after {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(180deg, #03112861, transparent 23%, transparent 65%, #030a18ad);
+}
+.access-wordmark,
+.access-caption {
+  position: absolute;
+  left: var(--art-inset);
+  display: flex;
+  align-items: center;
+}
+.access-wordmark {
+  top: var(--art-inset);
+  gap: 11px;
+  font-size: 23px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+.access-wordmark img {
+  display: block;
+}
+.access-caption {
+  inset-inline-end: var(--art-inset);
+  bottom: var(--art-inset);
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+}
+.access-title {
+  font-size: clamp(26px, 2.1vw, 38px);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0.045em;
+}
+.access-title span {
+  display: block;
+  margin-top: 9px;
+  color: #ffffffbf;
+  font-size: 11px;
+  letter-spacing: 0.21em;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+.access-body {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  padding: 48px clamp(30px, 5vw, 95px);
+  min-width: 0;
+}
+.relay-access .access-form {
+  display: flex;
+  flex-direction: column;
+  gap: 23px;
+  margin: 0;
+  width: min(100%, 388px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.relay-access .access-heading {
+  margin-bottom: 12px;
+}
+.relay-access .access-heading h1 {
+  font-size: 34px;
+  line-height: 1.33;
+  letter-spacing: 0.015em;
+  font-weight: 650;
+  margin: 0;
+}
+.relay-access .access-heading p {
+  color: var(--caption);
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 10px 0 0;
+}
+.access-field {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+.relay-access .access-field label {
+  display: block;
+  color: var(--label);
+  font-size: 14px;
+  line-height: 21px;
+  font-weight: 500;
+}
+.access-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.access-input {
+  display: flex;
+  align-items: center;
+  color: var(--hint);
+  border-radius: 11px;
+  background: var(--field);
+  border: 1px solid var(--border);
+  min-height: 50px;
+  min-width: 0;
+  transition:
+    border-color 0.17s,
+    box-shadow 0.17s;
+}
+.access-input > svg {
+  margin-left: 16px;
+}
+.access-input > svg,
+.access-eye svg,
+.access-submit svg {
+  display: block;
+  height: 18px;
+  width: 18px;
+  stroke-width: 1.8;
+}
+.access-input:hover {
+  border-color: var(--hint);
+}
+.access-input:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px rgb(92 118 255 / 0.16);
+  color: var(--highlight);
+}
+.relay-access .access-input input {
+  flex: 1;
+  display: block;
+  min-width: 0;
+  width: 0;
+  height: 48px;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  padding: 0 14px 0 11px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--title);
+  background: transparent;
+}
+.access-input input::placeholder {
+  color: var(--hint);
+  opacity: 1;
+  font-size: 14px;
+}
+.access-input input:-webkit-autofill {
+  -webkit-text-fill-color: var(--title);
+  -webkit-box-shadow: 0 0 0 1000px var(--field) inset;
+  caret-color: var(--title);
+}
+.relay-access .access-eye {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 44px;
+  color: var(--hint);
+  border-radius: 8px;
+}
+.relay-access .access-eye:hover {
+  color: var(--title);
+}
+.relay-access .access-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--highlight);
+  font-weight: 500;
+  line-height: 21px;
+  font-size: 14px;
+}
+.relay-access .access-link:hover {
+  color: var(--highlight);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.relay-access .access-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  border-radius: 11px;
+  min-height: 50px;
+  background: var(--action);
+  box-shadow:
+    inset 0 1px 0 #ffffff2e,
+    0 4px 15px #2047fa18;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  margin-top: 6px;
+  transition:
+    background 0.18s,
+    transform 0.18s;
+}
+.relay-access .access-submit:enabled:hover {
+  color: white;
+  background: #3454e3;
+}
+.relay-access .access-submit:enabled:active {
+  transform: scale(0.99);
+}
+.relay-access .access-alternate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--caption);
+}
+.relay-access.access-long .access-form {
+  gap: 16px;
+}
+.relay-access.access-long .access-heading {
+  margin-bottom: 5px;
+}
+.relay-access.access-long .access-heading h1 {
+  font-size: 29px;
+}
+.relay-access.access-long .access-field {
+  gap: 7px;
+}
+.relay-access.access-long .access-input {
+  min-height: 46px;
+}
+.relay-access.access-long .access-input input {
+  height: 44px;
+}
+@media (max-width: 1120px) {
+  .relay-access {
+    grid-template-columns: 51% 1fr;
+  }
+  .access-body {
+    padding-inline: 4vw;
+  }
+}
+@media (max-width: 800px) {
+  .relay-access {
+    --art-inset: 24px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: clamp(190px, 34svh, 338px) 1fr;
+    padding: 0;
+  }
+  .relay-access.access-long {
+    grid-template-rows: clamp(108px, 18svh, 180px) 1fr;
+  }
+  .access-scene {
+    border-radius: 0;
+    background: #061b39;
+  }
+  .access-scene::after {
+    background: linear-gradient(180deg, #03112880, transparent 38%, transparent 65%, var(--page) 100%);
+  }
+  .access-ops .access-scene {
+    border-radius: 0 0 20px 20px;
+  }
+  .access-ops .access-scene::after {
+    background: linear-gradient(180deg, #03112855, transparent 45%);
+  }
+  .access-wordmark {
+    font-size: 19px;
+    gap: 9px;
+  }
+  .access-wordmark img {
+    width: 30px;
+    height: 30px;
+  }
+  .access-caption {
+    display: none;
+  }
+  /* Leave the left side of the sky clear for the wordmark on narrow screens. */
+  .access-art {
+    inset-inline-start: auto;
+    width: min(88%, 52svh);
+    object-position: 50% 37%;
+    mask-image: linear-gradient(to right, transparent, black 29%);
+  }
+  .access-long .access-art {
+    width: min(78%, 26svh);
+    object-position: 50% 39%;
+  }
+  .access-body {
+    padding: 22px 26px 48px;
+    align-items: start;
+  }
+  .relay-access .access-heading h1,
+  .relay-access.access-long .access-heading h1 {
+    font-size: 28px;
+  }
+  .relay-access .access-heading p {
+    margin-top: 6px;
+    font-size: 14px;
+  }
+  .relay-access .access-heading {
+    margin-bottom: 6px;
+  }
+  .relay-access .access-input input {
+    font-size: 16px;
+  }
+  .relay-access .access-form {
+    gap: 19px;
+  }
+}
+@media (min-width: 520px) and (max-width: 800px) {
+  .access-body {
+    padding-top: 40px;
+  }
+}
+@media (max-width: 800px) and (max-height: 740px) {
+  .relay-access {
+    grid-template-rows: clamp(120px, 28svh, 195px) 1fr;
+  }
+  .relay-access.access-long {
+    grid-template-rows: 108px 1fr;
+  }
+  .access-long .access-art {
+    width: 168px;
+  }
+  .access-body {
+    padding: 14px 22px 26px;
+  }
+  .relay-access .access-form {
+    gap: 16px;
+  }
+}
+@media (max-width: 370px) {
+  .relay-access {
+    --art-inset: 18px;
+  }
+  .access-body {
+    padding-inline: 19px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .relay-access button,
+  .relay-access .access-input {
+    transition: none;
+  }
+}

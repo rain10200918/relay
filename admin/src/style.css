@@ -137,14 +137,6 @@ h3 small {
   gap: 18px;
   min-width: 0;
 }
-.access {
-  min-height: 100dvh;
-  display: grid;
-  place-items: center;
-}
-.access .panel {
-  width: min(360px, 90vw);
-}
 .brand {
   color: var(--ink);
   font-size: 20px;
@@ -286,8 +278,7 @@ progress::-moz-progress-bar {
 .light {
   padding-left: 216px;
 }
-.head-light,
-.head-dark {
+.head-light {
   display: flex;
   align-items: center;
 }
@@ -410,8 +401,7 @@ kbd {
 .arco-modal {
   max-width: calc(100vw - 32px);
 }
-.light .panel,
-.access .panel {
+.light .panel {
   border: 1px solid var(--line);
   background: white;
   border-radius: 14px;
@@ -982,4 +972,21 @@ dd {
     transition: none !important;
     animation: none !important;
   }
+}
+aside .scope-link {
+  padding: 12px 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+aside .loadbox > small {
+  margin-top: 7px;
+}
+aside nav .lab-flag {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+  border-radius: 5px;
+  padding: 1px 6px;
+  background: var(--bg);
 }

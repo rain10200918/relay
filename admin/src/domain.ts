@@ -109,7 +109,16 @@ export const policies = {
 }
 export const dispatchPolicy = (code?: keyof typeof policies) =>
   (code && policies[code]) || { name: '未提供策略', description: '按后台配置自动调度' }
+export type PerformanceData = Pick<Model, 'success' | 'failed' | 'avg_seconds' | 'history' | 'total'>
+export interface PlatformModel extends PerformanceData {
+  code: string
+  name: string
+  media: Model['media']
+  available?: boolean
+}
+
 export interface Overview {
+  platform_models?: PlatformModel[]
   dispatch_policy?: keyof typeof policies
   mode: 'mock' | 'live'
   poll_history?: { at: number; count: number }[]
@@ -140,11 +149,13 @@ export interface Overview {
 }
 
 export const currency = (mu: number) =>
-  '¥' +
-  (mu / 1e6).toLocaleString('zh-CN', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 6,
-  })
+  !Number.isFinite(mu)
+    ? '未采集'
+    : '¥' +
+      (mu / 1e6).toLocaleString('zh-CN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 6,
+      })
 export const percent = (num: number, total: number) => (total ? ((num / total) * 100).toFixed(2) + '%' : '—')
 export const short = (id: string) => (id.length > 18 ? id.slice(0, 9) + '…' + id.slice(-5) : id)
 export const time = (value: string) =>
@@ -193,69 +204,6 @@ export function checkBill(debit: string, refund: string, source: string) {
   }
   if (scaled(refund) > scaled(debit)) return '累计退回不能超过累计扣款'
   return ''
-}
-
-export const seriesOrder = [
-  'Seedance 2.6',
-  'Seedance 2.5',
-  'HappyWan',
-  '可灵 4.5',
-  'Kling',
-  'Seedance 2.0',
-  'Magi 2',
-  'Magi',
-  'GPT Image 2.6',
-  'GPT Image',
-  'Midjourney',
-]
-const cardOrder = [
-  'STARCREATE_V1',
-  'SEEDANCE_26_V3',
-  'SEEDANCE_26_FLASH_V2',
-  'WAN_HAPPYWAN_45_PRIME',
-  'gpt-image-2.6',
-  'WAN_HAPPYWAN_SECONDS',
-  'SEEDANCE_26_SECONDS',
-  'SEEDANCE_25_PER_SECOND',
-  'WAN_HAPPYWAN_V7',
-  'KLING_45',
-  'MAGI_2_V2',
-  'mj-v8.2',
-  'SEEDANCE_SD20_FAST',
-  'SEEDANCE_SD25_1_PRO',
-  'WAN_HAPPYWAN_V6',
-  'KLING_45_PREVIEW_1080P',
-  'SEEDANCE_SD25_6',
-]
-export const position = (order: string[], key: string) =>
-  order.includes(key) ? order.indexOf(key) : order.length
-export const sortByCard = (a: Model, b: Model) => position(cardOrder, a.model) - position(cardOrder, b.model)
-export const variants: Record<string, string> = {
-  STARCREATE_V1: '全参版',
-  SEEDANCE_26_V3: '全参版',
-  SEEDANCE_26_FLASH_V2: 'Flash',
-  WAN_HAPPYWAN_45_PRIME: 'Prime',
-  WAN_HAPPYWAN_V7: '标准版',
-  SEEDANCE_SD20_FAST: 'Fast',
-  SEEDANCE_SD25_1_PRO: 'Pro',
-  MAGI_2_V2: 'Magi 2',
-  WAN_HAPPYWAN_V6: 'V6',
-  KLING_45: '4.5',
-  KLING_45_PREVIEW_1080P: '4.5 Preview',
-  SEEDANCE_SD25_6: '人脸版',
-  'mj-v8.2': 'V8.2',
-  'gpt-image-2.6': '2.6',
-}
-export const variant = (m: Model) => variants[m.model] || (m.unit === '秒' ? '按秒版' : '')
-export function filterModels(rows: Model[], query: string, family: string, media: string, status: string) {
-  const key = query.trim().toLowerCase()
-  return rows.filter(
-    (m) =>
-      (!family || family === m.name) &&
-      (!media || media === m.media) &&
-      (!status || status === m.status) &&
-      [m.model, m.name, m.platform, variant(m), '星创 AI'].some((v) => v?.toLowerCase().includes(key)),
-  )
 }
 
 export interface Quote {
@@ -340,4 +288,55 @@ export function subtotal(unit: number, quantity: number) {
   const units = BigInt(quantity.toFixed(3).replace('.', ''))
   const amount = (price * units).toString().padStart(10, '0')
   return beans(amount.slice(0, -9) + '.' + amount.slice(-9))
+}
+
+export function mediaLabel(media: string) {
+  return media === 'video' ? '视频' : media === 'image' ? '图片' : media === 'audio' ? '音频' : '未采集'
+}
+export function listedPrice(m: Contract) {
+  const unit = m.currency === 'KOKO_POINTS' ? '积分' : m.currency === 'HAPPY_BEANS' ? '豆' : m.currency
+  if (!unit || !m.unit || !(m.price > 0)) return '未采集'
+  return m.price + ' ' + unit + ' / ' + m.unit
+}
+
+export const availabilityLabels = { available: '可用', unavailable: '不可用', unknown: '待确认' }
+export function availability(value?: boolean, stale = false): keyof typeof availabilityLabels {
+  if (stale || typeof value !== 'boolean') return 'unknown'
+  return value ? 'available' : 'unavailable'
+}
+
+// Only the server knows whether the tenant has an active sales binding and an eligible route.
+// A catalog entry, or a successful delivery in the past, cannot establish current availability.
+export function platformCards(info: Overview, query: string, stale = false) {
+  const routes = contracts(info)
+  const needle = query.trim().toLowerCase()
+  return (info.platform_models ?? []).flatMap((platform) => {
+    const bindings = routes.filter((r) => r.platform === platform.code)
+    const keys = [
+      platform.code,
+      platform.name,
+      ...bindings.flatMap((r) => [r.supplier, r.channel_code, r.model]),
+    ]
+    if (!keys.some((key) => key?.toLowerCase().includes(needle))) return []
+    const channels = [...new Set(bindings.map((r) => r.channel_code))].map((code) => {
+      const rows = bindings.filter((r) => r.channel_code === code)
+      return {
+        code,
+        name: rows[0].supplier,
+        enabled: rows.filter((r) => r.enabled === true).length,
+        total: rows.length,
+      }
+    })
+    return [
+      {
+        platform,
+        bindings,
+        channels,
+        model: platform.code,
+        name: platform.name || platform.code,
+        media: platform.media,
+        status: availability(platform.available, stale),
+      },
+    ]
+  })
 }

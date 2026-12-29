@@ -43,9 +43,17 @@ func Load(role string) (Config, error) {
 	}
 	cfg.Root = root
 	if role == "admin" {
-		cfg.AdminKey = os.Getenv("RELAY_ADMIN_KEY")
-		if len(cfg.AdminKey) < 32 {
-			return Config{}, errors.New("invalid admin key")
+		// Only the isolated load lab has a static operator token.
+		if os.Getenv("RELAY_MULTI_LAB") == "1" {
+			cfg.AdminKey = os.Getenv("RELAY_ADMIN_KEY")
+			if len(cfg.AdminKey) < 32 {
+				return Config{}, errors.New("invalid lab admin key")
+			}
+		}
+		// Fail closed for the read-only account vault if an older admin-only
+		// environment lacks a master. The anonymous feed remains available.
+		if key, e := hex.DecodeString(os.Getenv("RELAY_MASTER_KEY")); e == nil && len(key) == 32 {
+			cfg.Master = key
 		}
 		return cfg, nil
 	}

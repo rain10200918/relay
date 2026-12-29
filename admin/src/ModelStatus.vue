@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { RefreshCw } from '@lucide/vue'
-import { pokooAvailability } from './control'
+import { ArrowLeft, BookOpen, Library, RefreshCw } from '@lucide/vue'
+import { pokooAvailability, refreshed, error as overviewError } from './control'
 import { clock, visibleModels, type Availability } from './pokoo'
 import type { Overview } from './domain'
 import Models from './Models.vue'
@@ -59,89 +59,36 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="provider-bar split">
-    <nav class="provider-tabs" aria-label="模型数据来源">
-      <RouterLink
-        :to="pokoo ? '/models' : { path: '/models', query: route.query }"
-        data-source="starcreate"
-        :class="{ current: !pokoo }"
-        >星创 AI</RouterLink
-      >
-      <RouterLink
-        :to="!pokoo ? '/models?source=pokoo' : { path: '/models', query: route.query }"
-        data-source="pokoo"
-        :class="{ current: pokoo }"
-        >Pokoo · KOKO</RouterLink
-      >
-    </nav>
-    <div class="source-note" v-if="pokoo">
-      <small v-if="feed">
-        {{ feed.source === 'public' ? '公开数据' : '公开快照' }} · {{ clock(feed.updatedAt, true) }}
-      </small>
-      <button :disabled="busy" aria-label="重新读取 Pokoo 数据" @click="load">
-        <RefreshCw :class="{ spin: busy }" />重新读取
-      </button>
+  <div class="stack models">
+    <div class="page-title">
+      <h1>模型状态</h1>
+      <small v-if="!pokoo">{{ overviewError ? '上次成功读取' : '更新于' }} {{ refreshed }}</small>
+      <RouterLink v-if="pokoo" data-source="platform" class="btn" to="/models">
+        <ArrowLeft />平台模型
+      </RouterLink>
+      <RouterLink v-else data-source="pokoo" class="btn" to="/models?source=pokoo">
+        <BookOpen />Pokoo 公示
+      </RouterLink>
+      <RouterLink to="/catalog" class="btn"><Library />目录与价格</RouterLink>
     </div>
-    <small v-else>{{ info.channel.code }} · Relay 任务统计</small>
-  </div>
-  <template v-if="pokoo">
-    <div class="error-bar" v-if="error" role="alert">
-      {{ feed ? '已保留上次数据' : '无法读取 Pokoo 可用率' }} · {{ error }}
-      <button @click="load">重试</button>
-    </div>
-    <div v-if="busy && !feed" role="status" class="blank">正在读取 Pokoo 模型…</div>
-    <template v-if="feed">
-      <small class="pokoo-context"
-        >上游公开状态仅供参考，不参与调度。公示价与 Key
-        的实际采购价可能不同。核准标记仅适用于本地模拟。</small
-      >
-      <Models :info="info" :pokoo="feed" key="pokoo" />
+    <template v-if="pokoo">
+      <div class="source-note split panel">
+        <div>
+          <b>{{ feed?.source === 'snapshot' ? 'Pokoo 历史快照' : 'Pokoo 上游公示' }}</b>
+          <span v-if="feed"> · {{ clock(feed.updatedAt, true) }}</span>
+          <small>公示状态和价格仅供参考。平台接单状态、实际交付和采购报价请查看平台模型。</small>
+        </div>
+        <button class="btn" :disabled="busy" aria-label="重新读取 Pokoo 数据" @click="load">
+          <RefreshCw :class="{ spin: busy }" />重新读取
+        </button>
+      </div>
+      <div class="error-bar" v-if="error" role="alert">
+        {{ feed ? '已保留上次公示' : '无法读取 Pokoo 公示' }} · {{ error }}
+        <button @click="load">重试</button>
+      </div>
+      <div v-if="busy && !feed" role="status" class="blank">正在读取 Pokoo 模型…</div>
+      <Models v-if="feed" :info="info" :pokoo="feed" key="public" />
     </template>
-  </template>
-  <Models v-else :info="info" key="starcreate" />
+    <Models v-else :info="info" key="platform" />
+  </div>
 </template>
-
-<style scoped>
-.provider-bar {
-  padding-bottom: 16px;
-  gap: 10px;
-}
-.provider-tabs,
-.source-note {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.provider-tabs {
-  gap: 5px;
-}
-.provider-tabs a {
-  padding: 7px 15px;
-  color: var(--muted);
-  border: 1px solid transparent;
-  border-radius: 9px;
-  font-weight: 550;
-}
-.provider-tabs a.current {
-  color: var(--ink);
-  background: var(--soft);
-  border-color: #44495f;
-}
-.source-note button {
-  font-size: 13px;
-}
-.pokoo-context {
-  margin: -3px 0 16px;
-  line-height: 1.7;
-}
-@media (max-width: 680px) {
-  .source-note {
-    width: 100%;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .provider-bar small {
-    font-size: 12px;
-  }
-}
-</style>

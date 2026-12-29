@@ -14,7 +14,18 @@ import {
   RefreshCw,
   Wallet,
 } from '@lucide/vue'
-import { budget, channelTotals, contracts, currency, gates, time, type Overview } from './domain'
+import {
+  budget,
+  channelTotals,
+  contracts,
+  currency,
+  gates,
+  listedPrice,
+  mediaLabel,
+  time,
+  type Model,
+  type Overview,
+} from './domain'
 import { change, error, writing } from './control'
 import Kpis from './Kpis.vue'
 import RouteMap from './RouteMap.vue'
@@ -26,10 +37,16 @@ const account = computed(() => route.path === '/account')
 const ch = computed(() => props.info.channel)
 const totals = computed(() => channelTotals(props.info))
 const pokoo = computed(() => props.info.pokoo_channel)
+const catalogRows = computed(() => contracts(props.info))
+const boundCount = computed(() => new Set(catalogRows.value.map((m) => m.platform).filter(Boolean)).size)
+function boundMedia(models?: Model[]) {
+  const labels = models?.filter((m) => m.platform).map((m) => mediaLabel(m.media))
+  return [...new Set(labels)].join('、') || '暂无模型绑定'
+}
 const q = ref('')
 const group = ref('')
 const rows = computed(() =>
-  contracts(props.info).filter(
+  catalogRows.value.filter(
     (m) =>
       (group.value === '' || group.value === m.gate) &&
       [m.model, m.platform, m.name, m.channel_code, m.supplier].some((s) =>
@@ -70,7 +87,7 @@ async function toggle() {
             <option value="">全部状态</option>
             <option v-for="(v, k) in gates" :key="k" :value="k">{{ v }}</option>
           </select>
-          <small>共 {{ rows.length }} 个模型</small>
+          <small>共 {{ rows.length }} 条渠道记录</small>
         </div>
         <div class="scroll">
           <table>
@@ -94,9 +111,9 @@ async function toggle() {
                 <td>
                   <b>{{ m.name }}</b><small>{{ m.model }}</small>
                 </td>
-                <td>{{ m.media === 'video' ? '视频' : '图片' }}</td>
-                <td>{{ m.resolution }}</td>
-                <td>{{ m.price }} {{ m.points ? '积分' : '豆' }} / {{ m.unit }}</td>
+                <td>{{ mediaLabel(m.media) }}</td>
+                <td>{{ m.resolution && m.resolution !== 'base' ? m.resolution : '未采集' }}</td>
+                <td>{{ listedPrice(m) }}</td>
                 <td>
                   <RouterLink
                     v-if="m.platform"
@@ -118,13 +135,7 @@ async function toggle() {
                   >
                 </td>
                 <td>
-                  <RouterLink
-                    :to="{
-                      path: '/models/' + encodeURIComponent(m.model),
-                      query: { source: m.points ? 'pokoo' : undefined },
-                    }"
-                    >详情</RouterLink
-                  >
+                  <RouterLink :to="'/models/' + encodeURIComponent(m.model)">详情</RouterLink>
                 </td>
               </tr>
             </tbody>
@@ -138,20 +149,20 @@ async function toggle() {
         v-if="!account"
         :items="[
           ['已启用渠道', totals.enabled + ' / ' + totals.count, totals.codes, Network],
-          ['账户资源池', totals.count, '按渠道独立管理预算', Layers],
+          ['绑定的平台模型', boundCount, '同一平台模型只计一次', Layers],
           [
             '已启用渠道剩余上限',
             totals.free,
             '总在途 ' + totals.active + ' / 总上限 ' + totals.capacity,
             Gauge,
           ],
-          ['剩余采购预算', currency(totals.available), '采购预占 ' + currency(totals.held), Wallet],
+          ['账面剩余预算', currency(totals.available), '采购预占 ' + currency(totals.held), Wallet],
         ]"
       />
       <section class="panel">
         <div class="section-head">
           <h2>{{ account ? ch.name + ' · ' : '' }}账户管理</h2>
-          <small>{{ account ? ch.code + ' / 原生异步接口' : '按上游账户汇总 Key 和可用额度' }}</small>
+          <small>{{ account ? ch.code : '显示渠道凭据别名和内部采购预算' }}</small>
           <RouterLink v-if="!account" to="/catalog" class="btn">目录与价格</RouterLink>
           <RouterLink class="btn secondary" to="/monitor"><Gauge /> 调度监控</RouterLink>
         </div>
@@ -159,9 +170,9 @@ async function toggle() {
           <table>
             <thead>
               <tr>
-                <th>渠道 / 接入范围</th>
-                <th>上游账户</th>
-                <th>API 凭据</th>
+                <th>渠道 / 已绑定类型</th>
+                <th>渠道编号</th>
+                <th>凭据别名</th>
                 <th>共享池在途</th>
                 <th>剩余预算 / 采购预占</th>
                 <th>新单</th>
@@ -172,14 +183,14 @@ async function toggle() {
               <tr class="selected-row">
                 <td>
                   <div class="row">
-                    <span class="tile">星</span>
+                    <span class="tile">{{ ch.name?.[0] }}</span>
                     <div>
-                      <b>{{ ch.name }}</b><small>视频与图片</small>
+                      <b>{{ ch.name }}</b><small>{{ boundMedia(info.models) }}</small>
                     </div>
                   </div>
                 </td>
                 <td>{{ ch.code }}</td>
-                <td>{{ ch.key }}</td>
+                <td>{{ ch.key || '未采集' }}</td>
                 <td>
                   {{ ch.active }} / {{ ch.capacity }}<progress :value="ch.active" :max="ch.capacity || 1" />
                 </td>
@@ -207,14 +218,14 @@ async function toggle() {
               <tr v-if="pokoo && !account">
                 <td>
                   <div class="row">
-                    <span class="tile">P</span>
+                    <span class="tile">{{ pokoo.supplier?.[0] }}</span>
                     <div>
-                      <b>{{ pokoo.supplier }}</b><small>视频</small>
+                      <b>{{ pokoo.supplier }}</b><small>{{ boundMedia(info.pokoo_models) }}</small>
                     </div>
                   </div>
                 </td>
                 <td>{{ pokoo.code }}</td>
-                <td>{{ pokoo.alias }}</td>
+                <td>{{ pokoo.alias || '未采集' }}</td>
                 <td>
                   {{ pokoo.occupied }} / {{ pokoo.max_active
                   }}<progress :value="pokoo.occupied" :max="pokoo.max_active || 1" />
@@ -229,7 +240,7 @@ async function toggle() {
                 </td>
                 <td>
                   <div class="row">
-                    <RouterLink to="/models?source=pokoo&approved=1">已接入模型</RouterLink>
+                    <RouterLink to="/models?q=Pokoo">已接入模型</RouterLink>
                     <RouterLink :to="{ path: '/ledger', query: { channel: pokoo.code } }">核账</RouterLink>
                   </div>
                 </td>
@@ -243,9 +254,11 @@ async function toggle() {
         <div class="two wide">
           <section class="panel pad">
             <div class="split">
-              <h2><KeyRound /> {{ ch.key }} · {{ ch.code }}</h2>
+              <h2><KeyRound /> {{ ch.key || '凭据未采集' }} · {{ ch.code }}</h2>
               <RouterLink v-if="!account" to="/account">账户与凭据 <ArrowUpRight /></RouterLink>
-              <RouterLink v-else to="/ledger">核对原币账单 <ArrowUpRight /></RouterLink>
+              <RouterLink v-else :to="{ path: '/ledger', query: { channel: ch.code } }"
+                >核对原币账单 <ArrowUpRight
+              /></RouterLink>
             </div>
             <dl>
               <dt>核准预算</dt>
@@ -254,36 +267,38 @@ async function toggle() {
               <dd>{{ currency(ch.spent_mu) }}</dd>
               <dt>当前预占</dt>
               <dd>{{ currency(ch.held_mu) }}</dd>
-              <dt>可用采购预算</dt>
+              <dt>账面剩余预算</dt>
               <dd :class="budget(ch) < 0 ? 'bad' : 'good'">{{ currency(budget(ch)) }}</dd>
             </dl>
-            <small>内部采购预算以人民币计。供应商账户余额尚未接入。</small>
+            <small>内部预算以人民币计，扣除已确认采购和当前预占。供应商余额未采集。</small>
           </section>
           <section class="panel pad">
             <div class="split">
               <h2>账户查单窗口</h2>
               <RouterLink to="/monitor">查单监控 <ArrowUpRight /></RouterLink>
             </div>
-            <h3>{{ ch.poll_used }} / {{ ch.poll_limit }} <small>次 / 分</small></h3>
-            <progress :value="ch.poll_used" :max="ch.poll_limit || 1" />
+            <h3>{{ ch.poll_used ?? '未采集' }} / {{ ch.poll_limit ?? '未采集' }} <small>次 / 分</small></h3>
+            <progress
+              v-if="ch.poll_used != null && ch.poll_limit > 0"
+              :value="ch.poll_used"
+              :max="ch.poll_limit"
+            />
             <dl>
               <dt>单 Key 上限</dt>
-              <dd>{{ ch.key_limit }} 次 / 分</dd>
+              <dd>{{ ch.key_limit == null ? '未采集' : ch.key_limit + ' 次 / 分' }}</dd>
               <dt>冷却</dt>
-              <dd>{{ ch.cooldown_s }} 秒</dd>
+              <dd>{{ ch.cooldown_s == null ? '未采集' : ch.cooldown_s + ' 秒' }}</dd>
             </dl>
           </section>
         </div>
         <section class="panel pad">
           <div class="split">
-            <h2>原生协议与权限</h2>
+            <h2>交付与目录</h2>
             <RouterLink to="/catalog">目录与价格 <ArrowUpRight /></RouterLink>
           </div>
           <dl>
-            <dt>受控出口</dt>
-            <dd>创建、按任务号查单、下载</dd>
-            <dt>交付存储</dt>
-            <dd>{{ ch.bucket }}</dd>
+            <dt>交付存储类型</dt>
+            <dd>{{ ch.bucket || '未采集' }}</dd>
             <dt>上次目录校验</dt>
             <dd>{{ time(ch.checked_at) }}</dd>
           </dl>

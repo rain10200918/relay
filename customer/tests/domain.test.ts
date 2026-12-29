@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { draftModelId, describe, isFinal, money, payload, taskText, validateAssets, type Asset, type Model, type Task } from '../app/lib/domain.ts'
+import { assetMentions, missingMention, removeMention, draftModelId, describe, isFinal, money, payload, taskText, validateAssets, type Asset, type Model, type Task } from '../app/lib/domain.ts'
 const assets=['video/mp4','image/jpeg','audio/wav'].map((content_type,index)=>({
   content_type, file_id:'file-'+index, url:'https://invalid.test/private/'+index, filename:'a',
 })) as Asset[]
@@ -61,4 +61,23 @@ test('沿用旧订单只给新草稿转换已合并的模型 ID，保留按秒�
   }
   assert.equal(draftModelId('pokoo-next'),'pokoo-next')
   assert.equal(draftModelId('gpt-image-2.6'),'gpt-image-2.6')
+})
+
+test('引用按媒体类型单独编号，顺序与请求一致',()=>{
+  const mixed=[...assets,{...assets[1]!,file_id:'later'}]
+  assert.deepEqual(assetMentions(mixed).map(m=>m.tag),['@视频1','@图片1','@音频1','@图片2'])
+  const prompt='＠图片2 模仿 @视频1，音色参考 @音频1'
+  const request=payload({...draft,assets:mixed,prompt},'video')
+  assert.equal(request.prompt,'@图片2 模仿 @视频1，音色参考 @音频1')
+  assert.deepEqual(request.references.filter(a=>a.type==='image').map(r=>r.file_id),['file-1','later'])
+  assert.equal(missingMention(prompt,mixed),undefined)
+  assert.equal(missingMention(prompt,assets),'＠图片2')
+  assert.equal(missingMention('联系 a@b.com',[]),undefined)
+})
+
+test('删除参考图时相同素材的多处引用一起改号，不会指向下一张',()=>{
+  const mixed=[...assets,...Array.from({length:10},(_,n)=>({...assets[1]!,file_id:'ref-'+n}))]
+  const before='@图片1@图片2 模仿 @视频1，@图片11 和 @图片2 使用 @音频1'
+  assert.equal(removeMention(before,mixed,assets[1]!),'@图片1 模仿 @视频1，@图片10 和 @图片1 使用 @音频1')
+  assert.equal(missingMention('@视频1 和 @图片12',mixed),'@图片12')
 })

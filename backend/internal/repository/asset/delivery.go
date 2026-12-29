@@ -39,14 +39,16 @@ func (r *Repository) ClaimDelivery(ctx context.Context, ttl time.Duration) (*med
 	return &job, nil
 }
 
-// All writes require both ownership and an unexpired lease. A worker waking
-// up after a long stall cannot restore an expired lease or extend a backoff.
+// Re-check the original attempt -> task -> tenant binding on every mutation
+// before extending a lease, writing an object receipt or charging a wallet.
 const owned = ` where attempt_id=$1 and tries=$2 and done_at is null
-                  and last_error is null and retry_at>clock_timestamp()`
+                  and last_error is null and retry_at>clock_timestamp()
+                  and exists (select 1 from attempts a join tasks t on t.id=a.task_id
+                              where a.id=$1 and t.id=$3 and t.tenant_id=$4)`
 
 func (r *Repository) RenewDelivery(ctx context.Context, job media.Delivery, ttl time.Duration) error {
-	res, err := r.db.Exec(ctx, `update app_delivery set retry_at=clock_timestamp()+make_interval(secs=>$3)`+owned,
-		job.AttemptID, job.Lease, ttl.Seconds())
+	res, err := r.db.Exec(ctx, `update app_delivery set retry_at=clock_timestamp()+make_interval(secs=>$5)`+owned,
+		job.AttemptID, job.Lease, job.TaskID, r.tenant, ttl.Seconds())
 	if err == nil && res.RowsAffected() != 1 {
 		return errLeaseLost
 	}
@@ -54,7 +56,8 @@ func (r *Repository) RenewDelivery(ctx context.Context, job media.Delivery, ttl 
 }
 
 func (r *Repository) RetryDelivery(ctx context.Context, job media.Delivery, delay time.Duration) error {
-	_, err := r.db.Exec(ctx, `update app_delivery set retry_at=clock_timestamp()+make_interval(secs=>$3),last_error='transfer_failed'`+owned, job.AttemptID, job.Lease, delay.Seconds())
+	_, err := r.db.Exec(ctx, `update app_delivery set retry_at=clock_timestamp()+make_interval(secs=>$5),last_error='transfer_failed'`+owned,
+		job.AttemptID, job.Lease, job.TaskID, r.tenant, delay.Seconds())
 	return err
 }
 
@@ -62,7 +65,8 @@ func (r *Repository) RetryDelivery(ctx context.Context, job media.Delivery, dela
 // All four updates commit together and a replay is harmless.
 func (r *Repository) Deliver(ctx context.Context, job media.Delivery, m media.Meta) error {
 	return pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
-		res, err := tx.Exec(ctx, `update app_delivery set done_at=clock_timestamp(),last_error=null`+owned, job.AttemptID, job.Lease)
+		res, err := tx.Exec(ctx, `update app_delivery set done_at=clock_timestamp(),last_error=null`+owned,
+			job.AttemptID, job.Lease, job.TaskID, r.tenant)
 		if err != nil || res.RowsAffected() != 1 {
 			return err
 		}

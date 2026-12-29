@@ -2,6 +2,7 @@ package asset
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -13,7 +14,8 @@ import (
 )
 
 // Use the isolated recovery fixture, with session-local tables only.
-func TestDeliveryDeadlinePostgres(t *testing.T) {
+func isolatedPool(t *testing.T) (context.Context, *pgxpool.Pool) {
+	t.Helper()
 	dir := os.Getenv("RELAY_RECOVERY_TEST_SOCKET")
 	name := os.Getenv("PGDATABASE")
 	tcp := regexp.MustCompile(`^cp_test_[0-9]+$`).MatchString(name) &&
@@ -37,12 +39,17 @@ func TestDeliveryDeadlinePostgres(t *testing.T) {
 	cfg.MaxConns = 1
 	cfg.ConnConfig.RuntimeParams["search_path"] = "pg_temp,pg_catalog"
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-	defer cancel()
+	t.Cleanup(cancel)
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Close()
+	t.Cleanup(pool.Close)
+	return ctx, pool
+}
+
+func TestDeliveryDeadlinePostgres(t *testing.T) {
+	ctx, pool := isolatedPool(t)
 	exec := func(sql string) {
 		t.Helper()
 		if _, err := pool.Exec(ctx, sql); err != nil {
@@ -83,5 +90,34 @@ func TestDeliveryDeadlinePostgres(t *testing.T) {
 		if err != nil || job == nil || job.TaskID != "live" || job.Lease != 1 {
 			t.Fatal("expired head blocked or consumed live lease", job, err)
 		}
+	}
+	// A newly registered tenant is not in the lab's allowlist. Its delivery
+	// must still be claimed and guarded by the customer transfer station.
+	const ownerID = "f0f107a7-af16-4900-9c40-b7077fcf21db"
+	exec("update tasks set tenant_id='" + ownerID + "' where id='live'")
+	exec("update app_delivery set retry_at=now() where attempt_id='live'")
+	if job, err := station.ClaimDelivery(ctx, time.Minute); err != nil || job != nil {
+		t.Fatal("lab claimed a nonlab tenant", job, err)
+	}
+	customers := NewCustomerStation(pool, "node", "key")
+	job, err := customers.ClaimDelivery(ctx, time.Minute)
+	if err != nil || job == nil || job.TenantID != ownerID {
+		t.Fatal("customer station lost delivery owner", job, err)
+	}
+	forged := *job
+	forged.TenantID = "85dc65c7-0d8c-4f31-9a5d-dbe1757a35af"
+	if err := customers.RenewDelivery(ctx, forged, time.Minute); !errors.Is(err, errLeaseLost) {
+		t.Fatal("wrong tenant extended lease", err)
+	}
+	if err := customers.RetryDelivery(ctx, forged, time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	forged = *job
+	forged.TaskID = "expired"
+	if err := customers.RenewDelivery(ctx, forged, time.Minute); !errors.Is(err, errLeaseLost) {
+		t.Fatal("wrong task extended lease", err)
+	}
+	if err := customers.RenewDelivery(ctx, *job, time.Minute); err != nil {
+		t.Fatal("owner failed to extend lease", err)
 	}
 }

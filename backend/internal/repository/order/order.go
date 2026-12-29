@@ -25,47 +25,23 @@ func New(pool *pgxpool.Pool, tenant, apiID string) *Repository {
 	return &Repository{db: pool, tenant: tenant, apiID: apiID, writer: make(chan struct{}, 1)}
 }
 
-const online = `exists(
-    select from routes r join channels ch on ch.id=r.channel_id
-    join provider_bindings b on b.version_id=r.current_version
-    join provider_model_gate g on g.catalog_id=b.catalog_id
-    join accounts ac on ac.id=r.account_id
-    join provider_credentials cr on cr.id=b.credential_id
-    join route_health rh on rh.version_id=r.current_version
-    join purchase_accounts pa on pa.account_id=r.account_id
-    join funding_pools fp on fp.id=pa.pool_id
-    where r.model_id=m.id and r.state='active' and ch.enabled
-      and g.state='enabled' and g.valid_until>now() and not fp.paused
-      and ac.enabled and cr.enabled and rh.breaker='closed'
-      and rh.observed_at>=now()-interval '2 minutes' and rh.price_checked_at>=now()-interval '30 minutes'
-      and (fp.external_until is null or fp.external_until>now()))`
-
-// Same tenant > group > public precedence as accept_order in 04_billing.sql.
-const sales = ` from models m join lateral (
-    select s.price_id from sales_bindings s join tenants t on t.id=$1
-    where s.model_id=m.id and s.plan='standard'
-      and (s.tenant_id=t.id or s.group_id=t.group_id or (s.tenant_id is null and s.group_id is null))
-    order by (s.tenant_id is not null) desc,(s.group_id is not null) desc limit 1
-  ) sale on true join price_versions p on p.id=sale.price_id `
-
 func (r *Repository) Models(ctx context.Context) ([]map[string]any, error) {
-	return postgres.List(ctx, r.db, `select m.capabilities||p.terms||jsonb_build_object(
-        'media',m.media,'available',`+online+`,
-        'operations',jsonb_build_array(case when m.media='video' then 'video' else 'image_generation' end),
-        'route_classes',jsonb_build_array('standard'))`+sales+`
-      where m.enabled and m.listed order by case m.code when 'seedance-2.6' then 0
-        when 'seedance-2.5' then 1 when 'happywan' then 2 else 3 end`, r.tenant)
+	return postgres.List(ctx, r.db, `select product||jsonb_build_object(
+        'media',media,'available',available,
+        'operations',jsonb_build_array(case when media='video' then 'video' else 'image_generation' end),
+        'route_classes',jsonb_build_array('standard'))
+      from (`+postgres.ListedModels+`) catalog order by display_order,code`, r.tenant)
 }
 
 func (r *Repository) Product(ctx context.Context, code, resolution, ratio string) (pricing.Product, error) {
 	var p pricing.Product
 	err := r.db.QueryRow(ctx, `select m.id::text,m.media,capabilities->>'default_aspect_ratio',
         (capabilities->'resolutions' ? $3) and ($4::text='' or capabilities->'aspect_ratios' ? $4),
-        m.listed and m.enabled and `+online+`,(capabilities->>'min_duration')::int,(capabilities->>'max_duration')::int,
+        m.listed and m.enabled and `+postgres.ModelOnline+`,(capabilities->>'min_duration')::int,(capabilities->>'max_duration')::int,
         (capabilities->>'max_images')::int,(capabilities->>'max_videos')::int,(capabilities->>'max_audios')::int,
         coalesce((capabilities->>'max_references')::int,0),coalesce(capabilities->'durations','[]'::jsonb),p.terms->>'billing',(p.terms->>'unit_mu')::bigint,coalesce((p.terms->>'step_ms')::bigint,1000),
         coalesce((p.terms->>'min_ms')::bigint,0),coalesce((p.terms->>'input_video_mu')::bigint,0),
-        coalesce((p.terms->>'input_step_ms')::bigint,1000)`+sales+`where m.code=$2`,
+        coalesce((p.terms->>'input_step_ms')::bigint,1000)`+postgres.ModelSales+`where m.code=$2`,
 		r.tenant, code, resolution, ratio).Scan(
 		&p.ID, &p.Media, &p.Ratio, &p.Supported, &p.Available,
 		&p.MinSeconds, &p.MaxSeconds, &p.MaxImages, &p.MaxVideos, &p.MaxAudios, &p.MaxReferences, &p.Durations,

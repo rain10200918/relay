@@ -7,15 +7,25 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	boot "relay/internal/bootstrap/access"
 	"relay/internal/bootstrap/channel"
 	"relay/internal/config"
+	"relay/internal/handler/access"
 	"relay/internal/handler/admin"
 	"relay/internal/infrastructure/cache"
 	"relay/internal/infrastructure/postgres"
 	"relay/internal/lifecycle"
+	"relay/internal/middleware"
+	"relay/internal/provider/accountread"
+	"relay/internal/provider/publicstatus"
+	portalrepo "relay/internal/repository/access"
+	keys "relay/internal/repository/channelkeys"
 	repo "relay/internal/repository/control"
+	"relay/internal/repository/retail"
 	"relay/internal/router"
+	"relay/internal/service/channelkeys"
 	"relay/internal/service/control"
+	"relay/internal/service/customercatalog"
 )
 
 func Start(ctx context.Context, cfg config.Config, pool *pgxpool.Pool) error {
@@ -46,14 +56,33 @@ func Start(ctx context.Context, cfg config.Config, pool *pgxpool.Pool) error {
 	}
 	store.SetPolicy(policy)
 	service := control.New(store, cache.PollCounter{Redis: redis}, client, id.Scope)
-	r := router.Admin(cfg.Ports, cfg.AdminKey, id.StorageName(), func(g *gin.RouterGroup) {
-		admin.New(service).Register(g)
+	feeds := publicstatus.New()
+	var accounts *channelkeys.Service
+	// An unavailable vault must not prevent local orders or public feeds.
+	if vault, err := keys.Open(cfg.Root, cfg.Master); err == nil {
+		defer vault.Close()
+		accounts, _ = channelkeys.New(vault, accountread.WithPublic(feeds))
+	}
+	saleStore := retail.Store{DB: pool}
+	catalog := customercatalog.New(feeds, accounts).WithPricing(saleStore)
+	portal := boot.New(pool)
+	r := router.AdminWithAuth(cfg.Ports, middleware.Admin(portal), id.StorageName(), func(g *gin.RouterGroup) {
+		admin.New(service).Register(g, feeds)
+		admin.RegisterAccounts(g, accounts)
+		admin.RegisterPricing(g, catalog)
+		admin.RegisterConversions(g, saleStore)
 		g.GET("/pokoo/availability", gin.WrapF(pokooHandler(pool, cfg.Root)))
 	})
+	access.RegisterAdmin(r, portal)
+	admin.RegisterCatalogWithAuth(r, middleware.Customer(portal), catalog)
 	if err := service.SyncCatalog(ctx); err != nil {
 		return err
 	}
-	jobs := []lifecycle.Background{lifecycle.Loop("catalog", time.Minute, nil, service.SyncCatalog)}
+	jobs := []lifecycle.Background{lifecycle.Loop("catalog", time.Minute, nil, service.SyncCatalog),
+		lifecycle.Loop("session cleanup", 15*time.Minute, nil, portalrepo.Store{DB: pool}.Prune)}
+	if accounts != nil {
+		jobs = append(jobs, accounts.Run)
+	}
 	scope, _, installed, err := postgres.LocalPokoo(ctx, pool)
 	if err != nil {
 		return err

@@ -13,17 +13,12 @@ import (
 const CustomerCookie = "relay_client"
 const AdminCookie = "relay_ops"
 
-func Auth(cookie, key string) gin.HandlerFunc {
+// LabBearer is restricted to the isolated benchmark and test receivers.
+// Historical automatic-login cookies are never accepted.
+func LabBearer(key string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		token, _ := c.Cookie(cookie)
-		if v := c.GetHeader("Authorization"); v != "" {
-			if !strings.HasPrefix(v, "Bearer ") {
-				c.AbortWithStatus(401)
-				return
-			}
-			token = strings.TrimPrefix(v, "Bearer ")
-		}
-		if key == "" || !hmac.Equal([]byte(token), []byte(key)) {
+		values := c.Request.Header.Values("Authorization")
+		if key == "" || len(values) != 1 || !hmac.Equal([]byte(values[0]), []byte("Bearer "+key)) {
 			web.Fail(c, 401, "unauthorized", "请使用有效的访问密钥")
 			return
 		}

@@ -58,22 +58,29 @@ const products = [
       if (r.status() >= 400) errors.push([new URL(r.url()).pathname, r.status()])
     })
     const catalog = page.waitForResponse(base + '/v1/models')
-    await page.goto(base + '/')
+    await page.goto(base + '/?lab=1')
     assert.deepEqual((await (await catalog).json()).data.map((m) => m.id).sort(), [
       'gpt-image-2.6',
       'happywan',
       'seedance-2.5',
       'seedance-2.6',
     ])
-    const select = page.locator('select[aria-label="平台模型"]')
-    await select.waitFor()
-    assert.equal(await select.locator('option').count(), 3)
-    assert.doesNotMatch(await select.innerText(), /星创|pokoo|koko|标准线路/i)
-    for (const [code, n] of products) {
+    const button = (name) => page.getByRole('button', { name, exact: true })
+    const select = button('平台模型')
+    const menu = page.getByRole('listbox')
+    await select.click()
+    await page.getByPlaceholder('搜索模型').waitFor()
+    assert.equal(await menu.getByRole('option').count(), 3)
+    assert.doesNotMatch(await menu.innerText(), /星创|pokoo|koko|标准线路/i)
+    // Re-selecting the active option need not trigger a quote, so test it last.
+    const active = await menu.getByRole('option', { selected: true }).getAttribute('data-model')
+    const ordered = [...products].sort(([a], [b]) => Number(a === active) - Number(b === active))
+    for (const [code, n] of ordered) {
+      if (!(await menu.isVisible())) await select.click()
       const q = page.waitForResponse(
         (r) => r.url() === base + '/v1/quotes' && r.request().postDataJSON().model === code,
       )
-      await select.selectOption(code)
+      await menu.locator('button[data-model="' + code + '"]').click()
       const response = await q
       const body = response.request().postDataJSON()
       assert.equal(body.route_class, 'standard')
@@ -83,20 +90,31 @@ const products = [
         .getByText(/10 秒 × ¥0.50/)
         .first()
         .waitFor()
-      assert.equal(
-        await page.locator('label').filter({ hasText: '生成时长' }).locator('select option').count(),
-        n,
-      )
+      await button('生成时长').click()
+      const slider = page.getByRole('slider', { name: '时长滑杆' })
+      assert.equal(await slider.getAttribute('min'), '0')
+      assert.equal(await slider.getAttribute('max'), String(n - 1))
+      assert.equal(await page.getByRole('spinbutton', { name: '秒数' }).inputValue(), '10')
+      await page.keyboard.press('Escape')
+      await slider.waitFor({ state: 'hidden' })
     }
-    await page.getByRole('button', { name: '核对并生成', disabled: false }).waitFor()
+    await page.getByRole('button', { name: '生成视频', disabled: false }).waitFor()
     await capture('customer')
-    await page.goto(base + '/#models')
+    await page.goto(base + '/?lab=1#models')
     await page.locator('.model').filter({ hasText: 'seedance-2.5' }).waitFor()
     assert.equal(await page.locator('.model').count(), 4)
+    for (const [id, logo] of [
+      ['seedance-2.5', 'bytedance.svg'], ['seedance-2.6', 'bytedance.svg'],
+      ['happywan', 'wan.png'], ['gpt-image-2.6', 'openai.svg'],
+    ]) {
+      const icon = page.locator('.model').filter({ hasText: id }).locator('.symbol img')
+      assert.equal(await icon.getAttribute('src'), '/model-logos/' + logo)
+      await icon.evaluate((img) => img.decode())
+    }
     assert.equal(await page.locator('.model').filter({ hasText: ' / 秒' }).count(), 3)
     assert.doesNotMatch(await page.locator('body').innerText(), /星创|pokoo|koko/i)
 
-    const admin = base + '/admin/#/'
+    const admin = base + '/admin/?lab=1#/'
     await page.goto(admin + 'channels')
     await page.waitForSelector('.route-map')
     assert.equal(await page.locator('.route-map tbody tr').count(), 3)

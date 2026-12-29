@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 
-const root = 'http://127.0.0.1:8810/admin/#/'
+const root = 'http://127.0.0.1:8810/admin/?lab=1#/'
 const order = {
   id: 'x',
   attempt_id: 'try-1',
@@ -142,6 +142,8 @@ try {
           input_ms: 0,
           billing: 'per_video',
           unit: m.price,
+          input_basis: 'included',
+          input_unit: 0,
           cost_mu: 1000000,
           units: 10,
         })
@@ -149,6 +151,12 @@ try {
       return r.fulfill({ json: { data } })
     }
     if (url.origin === 'http://127.0.0.1:8810' && r.request().method() === 'GET') {
+      if (url.pathname === '/control/auth/me')
+        return r.fulfill({
+          json: {
+            user: { role: 'admin', enabled: true, name: '离线测试', email: 'offline@example.invalid' },
+          },
+        })
       if (url.pathname === '/control/overview') return r.fulfill({ json: overview })
       if (url.pathname === '/control/pokoo/availability')
         return failed ? r.fulfill({ status: 503, json: {} }) : r.fulfill({ json: availability })
@@ -167,7 +175,9 @@ try {
         () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
       )
       assert.equal(
-        await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
         0,
         page.url() + ' at ' + width,
       )
@@ -176,7 +186,9 @@ try {
     await page.setViewportSize({ width: 1440, height: 960 })
   }
   await page.goto(root + 'models')
+  await page.getByText(/未获取到平台模型状态/).waitFor()
   await page.locator('[data-source=pokoo]').click()
+  await page.getByText('Pokoo 历史快照').waitFor()
   await page.waitForSelector('.pokoo-board .cards article')
   assert.equal(await page.locator('.history i').count(), 72)
   await checkFit()
@@ -192,15 +204,15 @@ try {
   await page.locator('.status-types button').first().click()
   await page.locator('.only-approved').click()
   assert.equal(await page.locator('.cards article').count(), 1)
-  await page.locator('#global-search').fill('seedance')
-  await page.locator('.cards article button').first().click()
-  await page.waitForSelector('.model-view.pokoo-view')
+  await page.locator('#model-search').fill('seedance')
+  await page.locator('.cards article footer button').first().click()
+  await page.waitForSelector('.model-view .pokoo-view')
   assert.match(await page.locator('.model-view').innerText(), /60 积分/)
   await page.reload()
-  await page.waitForSelector('.model-view.pokoo-view')
+  await page.waitForSelector('.model-view .pokoo-view')
   await checkFit()
-  await page.locator('.crumb a').click()
-  assert.equal(await page.locator('#global-search').inputValue(), 'seedance')
+  await page.locator('.cards button[aria-expanded=true]').click()
+  assert.equal(await page.locator('#model-search').inputValue(), 'seedance')
   assert.equal(await page.locator('.only-approved').getAttribute('aria-pressed'), 'true')
   failed = true
   await page.locator('.source-note button').click()
@@ -209,7 +221,7 @@ try {
   failed = false
   await page.locator('.error-bar button').click()
   await page.locator('.error-bar').waitFor({ state: 'hidden' })
-  await page.locator('[data-source=starcreate]').click()
+  await page.locator('[data-source=platform]').click()
   await page.waitForSelector('.board:not(.pokoo-board)')
   await page.goto(root + 'ledger')
   await page.waitForSelector('tbody tr')
@@ -252,7 +264,7 @@ try {
   assert.equal(await page.locator('.pokoo-title small').innerText(), String(feed.items.length))
   if (process.env.SCREENSHOTS === '1')
     await page.screenshot({ path: '.run/pokoo-catalog-test.png', fullPage: true })
-  await page.locator('[data-model="KOKO-happywan-FLQZ-720p"] button').click()
+  await page.locator('[data-model="KOKO-happywan-FLQZ-720p"] footer button').click()
   await page.waitForSelector('.pokoo-view')
   await checkFit()
   assert.match(await page.locator('.pokoo-view').innerText(), /happywan/)
@@ -321,7 +333,7 @@ try {
   await pokoo.click()
   assert.match(await page.locator('.result-grid').innerText(), /53 积分.*¥5.30/s)
   await page.getByText('双视频示例').click()
-  await page.getByText('参考视频已含在按条采购价中').waitFor()
+  await page.getByText('参考视频已含在采购价中').waitFor()
   assert.deepEqual(quoted.at(-1).video_ms, [2100, 3200])
   await checkFit()
   await page.getByText('查看路由模拟').click()

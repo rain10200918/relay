@@ -47,14 +47,18 @@ type Priced = Quote & { contract: Contract }
 const candidates = ref<Priced[]>([])
 const selected = ref('')
 const selectedChannel = ref('')
-const picked = computed(
-  () =>
-    candidates.value.find(
-      (row) =>
-        row.model === selected.value &&
-        (!selectedChannel.value || selectedChannel.value === row.contract.channel_code),
-    ) || candidates.value[0],
+const requested = computed(() =>
+  candidates.value.find(
+    (row) =>
+      row.model === selected.value &&
+      (!selectedChannel.value || selectedChannel.value === row.contract.channel_code),
+  ),
 )
+const picked = computed(() => requested.value || candidates.value[0])
+const resolution = computed(() => {
+  const tier = picked.value?.tier?.replace(/_with_video$/, '')
+  return tier && tier !== 'base' ? tier : '未采集'
+})
 const nativeUnit = computed(() => (picked.value?.contract.points ? '积分' : '豆'))
 function show(row: Priced) {
   selected.value = row.model
@@ -65,7 +69,15 @@ const failure = ref('')
 const image = computed(() => model.value?.media === 'image')
 const maxVideos = computed(() => Math.max(0, ...routes.value.map((r) => r.max_videos)))
 const tariffs = computed(() => picked.value?.rule || picked.value)
-const unit = computed(() => (picked.value?.billing === 'per_second' ? '秒' : image.value ? '次' : '条'))
+const unit = computed(() =>
+  picked.value?.billing === 'per_second' ? '秒' : picked.value?.billing === 'per_request' ? '次' : '条',
+)
+const included = computed(() => tariffs.value?.input_basis === 'included' && tariffs.value.input_unit === 0)
+const metered = computed(
+  () =>
+    (tariffs.value?.input_basis === 'actual_total' || tariffs.value?.input_basis === 'ceil_each') &&
+    tariffs.value.input_unit != null,
+)
 const presets = computed(() =>
   [10, 15, 16, 20].filter((n) => routes.value.some((r) => supportsDuration(r, n))),
 )
@@ -110,6 +122,8 @@ const gateVersion = computed(() =>
         m.currency,
         m.channel_code,
         m.price,
+        m.resolution,
+        m.unit,
         m.gate,
         m.enabled,
         m.min_duration,
@@ -132,12 +146,7 @@ watch(
     platform.value = platforms.value.includes(id) ? id : id.replace(/^pokoo-/, '')
     selectedChannel.value = String(route.query.channel || '')
     duration.value = Number(route.query.duration) || 10
-    references.value =
-      route.query.refs === undefined
-        ? pricing.value && platform.value === 'seedance-2.5'
-          ? [2100, 3200]
-          : []
-        : String(route.query.refs).split(',').filter(Boolean).map(Number)
+    references.value = String(route.query.refs || '').split(',').filter(Boolean).map(Number)
     selected.value = String(route.query.model || '')
   },
   { immediate: true },
@@ -157,6 +166,15 @@ watch(
         const rows = result.data || []
         const valid: Priced[] = []
         for (const row of rows) {
+          if (
+            row.amount == null ||
+            row.amount === '' ||
+            !Number.isSafeInteger(row.cap_mu) ||
+            row.cap_mu < 0
+          ) {
+            failure.value = '采购报价金额未采集，无法比较'
+            return
+          }
           const contract = matchQuote(routes.value, row, body.duration, body.video_ms.length)
           if (!contract) {
             failure.value = '采购报价与当前模型、规格或原币不匹配，请复核渠道合同'
@@ -196,15 +214,23 @@ function reset() {
       <section class="panel pad stack inputs">
         <div class="split">
           <h2>模拟条件</h2>
-          <span class="badge processing">离线试算</span>
+          <span class="badge processing">仅试算</span>
         </div>
         <dl>
           <dt>调度策略</dt>
-          <dd>{{ policy.name }} · 启动时配置</dd>
+          <dd>{{ policy.name }}</dd>
           <dt>已绑定渠道</dt>
           <dd>{{ channels || '—' }}</dd>
           <dt>输出规格</dt>
-          <dd>{{ image ? '1k · 1 张' : (model?.resolution || '720p') + ' · ' + duration + ' 秒' }}</dd>
+          <dd>
+            {{
+              pending
+                ? '试算中…'
+                : !picked
+                  ? '未采集'
+                  : resolution + ' · ' + (image ? '1 张' : duration + ' 秒')
+            }}
+          </dd>
         </dl>
         <label
           >平台模型
@@ -283,25 +309,30 @@ function reset() {
         <template v-else>
           <section class="panel pad">
             <div class="split">
-              <h2>{{ pricing ? '采购预算上界' : '模拟结果' }}</h2>
+              <h2>{{ pricing ? '采购预算上界' : '候选线路试算' }}</h2>
               <RouterLink :to="target"
                 >{{ pricing ? '查看路由模拟' : '查看采购试算' }} <ArrowUpRight
               /></RouterLink>
             </div>
             <h2 class="choice">
               <span class="tile"><Calculator v-if="pricing" /><GitFork v-else /></span>
-              {{ picked.contract.supplier }} · {{ model?.name }} / {{ billingNames[picked.billing] }}采购
+              {{ picked.contract.supplier }} · {{ picked.contract.name }} /
+              {{ billingNames[picked.billing] }}采购
             </h2>
+            <small v-if="selected && !requested" class="warn"
+              >所选线路暂无匹配报价，以下显示当前最低报价。</small
+            >
+            <small v-else>{{ requested ? '当前选中的报价' : '当前最低报价' }}，实际派发由调度器决定。</small>
             <div class="result-grid">
               <div><small>采购报价</small>{{ formatAmount(picked.amount) }} {{ nativeUnit }}</div>
-              <div><small>折算成本</small>{{ currency(picked.cap_mu) }}</div>
+              <div><small>采购上限</small>{{ currency(picked.cap_mu) }}</div>
               <div><small>人民币微元</small>{{ picked.cap_mu.toLocaleString() }}</div>
             </div>
           </section>
           <section class="panel">
             <div class="section-head">
               <h2>{{ pricing ? '采购合同档位' : '候选对比' }}</h2>
-              <small>{{ candidates.length }} 条 · 按折算成本升序</small>
+              <small>{{ candidates.length }} 条 · 按折算采购上限升序</small>
             </div>
             <div class="scroll">
               <table>
@@ -309,7 +340,7 @@ function reset() {
                   <tr>
                     <th>渠道 / 上游模型</th>
                     <th>采购原价</th>
-                    <th>折算成本</th>
+                    <th>采购上限</th>
                     <th>计费方式</th>
                     <th>与最低价差额</th>
                   </tr>
@@ -335,7 +366,7 @@ function reset() {
                         :class="row.cap_mu === candidates[0].cap_mu ? 'good' : 'processing'"
                         >{{
                           row.cap_mu === candidates[0].cap_mu
-                            ? '成本最低'
+                            ? '报价最低'
                             : '+' + currency(row.cap_mu - candidates[0].cap_mu)
                         }}</span
                       >
@@ -374,12 +405,14 @@ function reset() {
                     <td>{{ image ? '生成图片' : '生成视频' }}</td>
                     <td>{{ image ? '1 张' : duration + ' 秒' }}</td>
                     <td>{{ picked.billing === 'per_second' ? duration : 1 }} {{ unit }}</td>
-                    <td>{{ tariffs?.unit ? tariffs.unit + ' ' + nativeUnit + ' / ' + unit : '—' }}</td>
+                    <td>
+                      {{ tariffs?.unit != null ? tariffs.unit + ' ' + nativeUnit + ' / ' + unit : '未采集' }}
+                    </td>
                     <td>
                       {{
-                        tariffs?.unit
+                        tariffs?.unit != null
                           ? subtotal(tariffs.unit, picked.billing === 'per_second' ? duration : 1)
-                          : '—'
+                          : '未采集'
                       }}
                     </td>
                   </tr>
@@ -387,14 +420,30 @@ function reset() {
                     <td>参考视频 {{ i + 1 }}</td>
                     <td>{{ ms.toLocaleString() }} ms</td>
                     <td>
-                      {{ tariffs?.input_unit ? referenceSeconds(ms, tariffs.input_basis) + ' 秒' : '已含' }}
+                      {{
+                        included
+                          ? '已含'
+                          : metered
+                            ? referenceSeconds(ms, tariffs?.input_basis) + ' 秒'
+                            : '未采集'
+                      }}
                     </td>
-                    <td>{{ tariffs?.input_unit ? tariffs.input_unit + ' ' + nativeUnit + ' / 秒' : '—' }}</td>
                     <td>
                       {{
-                        tariffs?.input_unit
+                        included
+                          ? '—'
+                          : tariffs?.input_unit != null
+                            ? tariffs.input_unit + ' ' + nativeUnit + ' / 秒'
+                            : '未采集'
+                      }}
+                    </td>
+                    <td>
+                      {{
+                        metered && tariffs?.input_unit != null
                           ? subtotal(tariffs.input_unit, referenceSeconds(ms, tariffs.input_basis))
-                          : '—'
+                          : included
+                            ? '—'
+                            : '未采集'
                       }}
                     </td>
                   </tr>
@@ -406,8 +455,9 @@ function reset() {
               <small v-if="picked.cost_mu && picked.units"
                 >合同汇率 {{ currency(picked.cost_mu) }} / {{ picked.units }} {{ nativeUnit }}</small
               >
-              <small v-if="query.video_ms.length && picked.contract.points && !tariffs?.input_unit"
-                >参考视频已含在按条采购价中</small
+              <small v-if="query.video_ms.length && included">参考视频已含在采购价中</small>
+              <small v-else-if="query.video_ms.length && (!metered || picked.input_ms == null)"
+                >输入计费依据未采集</small
               >
               <small v-else-if="query.video_ms.length"
                 >{{ tariffs?.input_basis === 'ceil_each' ? '每段参考视频分别向上取整，' : '' }}输入计费时长

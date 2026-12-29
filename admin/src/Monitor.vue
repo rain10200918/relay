@@ -13,7 +13,7 @@ import {
   Wallet,
 } from '@lucide/vue'
 import { channelTotals, currency, isEnd, percent, short, taskStatus, type Overview } from './domain'
-import { refreshed } from './control'
+import { error, refreshed } from './control'
 import Kpis from './Kpis.vue'
 import RouteMap from './RouteMap.vue'
 import PollChart from './PollChart.vue'
@@ -58,7 +58,9 @@ const ring = computed(() => {
   <div class="stack">
     <div class="page-title">
       <h1>{{ route.name }}</h1>
-      <small><i class="dot" /> {{ refreshed }} 更新</small>
+      <small
+        ><i class="dot" :class="{ warn: !!error }" /> {{ refreshed }} {{ error ? '快照' : '更新' }}</small
+      >
       <RouterLink v-if="home" class="btn" to="/exceptions"><TriangleAlert /> 异常订单</RouterLink>
       <RouterLink class="btn primary" :to="home ? '/simulate' : '/channels'"
         ><ArrowUpRight />{{ home ? '路由模拟' : '查看渠道账户' }}</RouterLink
@@ -68,10 +70,17 @@ const ring = computed(() => {
       :items="
         home
           ? [
-              ['累计受理任务', stats.total, '成功 ' + stats.success + ' · 失败 ' + stats.failed, ListVideo],
               [
-                '生成成功率',
-                percent(stats.success, stats.success + stats.failed),
+                '累计受理任务',
+                stats.total ?? '未采集',
+                '成功 ' + (stats.success ?? '未采集') + ' · 失败 ' + (stats.failed ?? '未采集'),
+                ListVideo,
+              ],
+              [
+                '交付成功率',
+                stats.success + stats.failed > 0
+                  ? percent(stats.success, stats.success + stats.failed)
+                  : '未采集',
                 '按成功、失败任务计算',
                 CircleCheck,
               ],
@@ -92,23 +101,28 @@ const ring = computed(() => {
               ],
               [
                 ch.code + ' 近 60 秒查单',
-                ch.poll_used + ' / ' + ch.poll_limit,
-                '图片与视频共享账户额度',
+                (ch.poll_used ?? '未采集') + ' / ' + (ch.poll_limit ?? '未采集'),
+                '按查单请求发起时间统计',
                 Gauge,
               ],
               [
                 ch.code + ' 账户冷却',
-                ch.cooldown_s + ' 秒',
+                ch.cooldown_s == null ? '未采集' : ch.cooldown_s + ' 秒',
                 ch.enabled ? '渠道已启用' : '已暂停新单',
                 Activity,
               ],
-              ['受理不明', stats.confirming + ' 单', '待核查上游受理结果', ShieldAlert],
+              [
+                '受理不明',
+                stats.confirming == null ? '未采集' : stats.confirming + ' 单',
+                '待核查上游受理结果',
+                ShieldAlert,
+              ],
             ]
       "
     />
     <RouteMap v-if="!home" :info="info" />
     <div class="two wide">
-      <PollChart v-if="!home" :code="ch.code" :limit="ch.poll_limit" />
+      <PollChart v-if="!home" :code="ch.code" :limit="ch.poll_limit" :history="info.poll_history" />
       <section v-else class="panel pad">
         <div class="split">
           <h2>任务状态分布</h2>
@@ -123,13 +137,13 @@ const ring = computed(() => {
       </section>
       <section v-if="home" class="panel pad">
         <div class="split">
-          <h2>模型调用占比</h2>
+          <h2>模型订单占比</h2>
           <small>最近 {{ info.orders.length }} 单</small>
         </div>
         <div v-if="share.length" class="share">
           <div class="ring" :style="{ background: ring }">
             <div>
-              <b>{{ info.orders.length }}</b><small>总调用量</small>
+              <b>{{ info.orders.length }}</b><small>订单量</small>
             </div>
           </div>
           <div>
@@ -139,7 +153,7 @@ const ring = computed(() => {
             </div>
           </div>
         </div>
-        <p class="blank" v-else>暂无调用记录</p>
+        <p class="blank" v-else>暂无订单</p>
       </section>
       <section v-else class="panel pad">
         <div class="split">
@@ -154,9 +168,9 @@ const ring = computed(() => {
             <dd>{{ info.pokoo_channel.occupied }} / {{ info.pokoo_channel.max_active }}</dd>
           </template>
           <dt>{{ ch.code }} 查单 / 分</dt>
-          <dd>{{ ch.poll_used }} / {{ ch.poll_limit }}</dd>
-          <dt>{{ ch.key }} 每分钟上限</dt>
-          <dd>{{ ch.key_limit }}</dd>
+          <dd>{{ ch.poll_used ?? '未采集' }} / {{ ch.poll_limit ?? '未采集' }}</dd>
+          <dt>单 Key 每分钟上限</dt>
+          <dd>{{ ch.key_limit ?? '未采集' }}</dd>
           <dt>采购预占合计</dt>
           <dd>{{ currency(totals.held) }}</dd>
         </dl>
@@ -164,9 +178,9 @@ const ring = computed(() => {
     </div>
     <section class="panel">
       <div class="section-head">
-        <h2>{{ home ? '最近订单' : '在途队列' }}</h2>
-        <small v-if="!home">最近 {{ info.orders.length }} 单内</small
-        ><RouterLink to="/orders">查看全部 <ArrowUpRight /></RouterLink>
+        <h2>{{ home ? '最近订单' : '未完结订单' }}</h2>
+        <small>最近 {{ info.orders.length }} 单内 · 仅显示最后一次派发</small>
+        <RouterLink to="/orders">订单列表 <ArrowUpRight /></RouterLink>
       </div>
       <div v-if="rows.length" class="scroll">
         <table>
@@ -176,7 +190,7 @@ const ring = computed(() => {
               <th>平台模型</th>
               <th>派发渠道</th>
               <th>上游任务号</th>
-              <th>查单次数</th>
+              <th>查单回执数</th>
               <th>当前冻结</th>
               <th>状态</th>
               <th>操作</th>
@@ -190,7 +204,7 @@ const ring = computed(() => {
                 {{ o.channel_code || '—' }}<small>{{ o.upstream_model }}</small>
               </td>
               <td>{{ short(o.upstream_id || '—') }}</td>
-              <td>{{ o.poll_count }}</td>
+              <td>{{ o.attempt_id ? (o.poll_count ?? '未采集') : '—' }}</td>
               <td>{{ currency(o.held_mu) }}</td>
               <td>
                 <span class="badge" :class="o.status">{{ taskStatus[o.status] }}</span>
@@ -200,7 +214,7 @@ const ring = computed(() => {
           </tbody>
         </table>
       </div>
-      <p class="blank" v-else>{{ home ? '暂无订单' : '暂无在途任务' }}</p>
+      <p class="blank" v-else>{{ home ? '暂无订单' : '最近订单中没有未完结任务' }}</p>
     </section>
   </div>
 </template>

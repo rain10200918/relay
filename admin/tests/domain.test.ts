@@ -9,11 +9,12 @@ import {
   canReconcile,
   currency,
   checkBill,
-  filterModels,
+  platformCards,
+  listedPrice,
+  contracts,
   percent,
   budget,
   type Channel,
-  type Model,
   type Order,
 } from '../src/domain.ts'
 
@@ -32,12 +33,52 @@ test('微元展示不丢尾数，缺样本不伪造成功率', () => {
   assert.equal(percent(2, 3), '66.67%')
   assert.equal(budget({ approved_mu: 20, spent_mu: 12, held_mu: 10 } as Channel), -2)
 })
-test('模型搜索按大小写、介质、状态和系列交叉过滤', () => {
-  const a = { name: 'Seedance 2.6', model: 'SEEDANCE_26_V3', media: 'video', status: 'unknown' } as Model
-  const b = { name: 'GPT Image', model: 'gpt-image-2.6', media: 'image', status: 'available' } as Model
-  assert.deepEqual(filterModels([a, b], '  seedance_26 ', '', 'video', 'unknown'), [a])
-  assert.deepEqual(filterModels([a, b], '', 'GPT Image', 'video', ''), [])
-  assert.deepEqual(filterModels([a, b], '星创', '', 'image', 'available'), [b])
+test('模型可用性按平台目录读取，支持跨渠道搜索，最近没有订单也可接单', () => {
+  const info = {
+    channel: { code: 'STC', name: '星创' },
+    platform_models: [
+      { code: 'seedance', name: 'Seedance', media: 'video', available: true, total: 0 },
+      { code: 'gpt', name: 'GPT', media: 'image', available: false, total: 8, success: 8 },
+    ],
+    models: [
+      { platform: 'seedance', model: 'SEEDANCE_26', enabled: true, unit: '秒', price: 3 },
+      { platform: 'seedance', model: 'SEEDANCE_ALT', enabled: false },
+      { platform: '', model: 'not-bound', enabled: false },
+    ],
+    pokoo_models: [
+      {
+        platform: 'seedance',
+        model: 'KOKO-26',
+        channel_code: 'POK',
+        enabled: true,
+        currency: 'KOKO_POINTS',
+        price: 60,
+        unit: '条',
+      },
+    ],
+  } as unknown as Overview
+  const rows = platformCards(info, '')
+  assert.deepEqual(
+    rows.map((row) => row.status),
+    ['available', 'unavailable'],
+  )
+  assert.deepEqual(
+    rows[0].channels.map((c) => [c.enabled, c.total]),
+    [
+      [1, 2],
+      [1, 1],
+    ],
+  )
+  for (const q of ['  seedance_26  ', '星创', 'pokoo', 'KOKO-26', 'POK']) {
+    assert.deepEqual(platformCards(info, q), [rows[0]])
+  }
+  assert.equal(platformCards(info, 'not-bound').length, 0)
+  assert.deepEqual(
+    platformCards(info, '', true).map((row) => row.status),
+    ['unknown', 'unknown'],
+  )
+  assert.deepEqual(platformCards({ ...info, platform_models: undefined }, ''), [])
+  assert.deepEqual(contracts(info).map(listedPrice), ['3 豆 / 秒', '未采集', '未采集', '60 积分 / 条'])
 })
 test('仅有采购记录的终态任务可核账', () => {
   const row = { attempt_id: 'A', status: 'succeeded', purchase_state: 'open' } as Order

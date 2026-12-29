@@ -13,19 +13,13 @@ try {
     }catch{}
     if(nuxt.exitCode!==null) break
   }
-  assert.equal(health?.mode,'mock')
-  const session=await fetch(base+'/__relay/session')
-  const cookie=session.headers.get('set-cookie')?.split(';')[0]
-  assert.ok(cookie)
-  const models=await fetch(base+'/v1/models',{headers:{cookie}})
-  assert.equal(models.status,200)
-  const model=(await models.json()).data.find(item=>item.available&&item.media==='video')
-  assert.ok(model)
-  const quote=await fetch(base+'/v1/quotes',{
-    headers:{cookie,origin:base,'Content-Type':'application/json'},
-    method:'POST',body:JSON.stringify({model:model.id,prompt:'本地代理报价验证',resolution:model.resolutions[0],aspect_ratio:model.default_aspect_ratio,duration:model.min_duration,references:[]}),
-  })
-  assert.equal(quote.status,200)
-  assert.ok((await quote.json()).authorized_mu>0)
-  console.log('Nuxt 本地代理、会话、目录和报价通过。')
+  assert.ok(health)
+  const home=await fetch(base+'/')
+  assert.equal(home.headers.get('set-cookie'),null)
+  for (const path of ['auth/me','keys','balance','tasks','usage','files']) {
+    const denied=await fetch(base+'/v1/'+path)
+    assert.equal(denied.status,401,path)
+    assert.equal(denied.headers.get('set-cookie')?.includes('Max-Age=0')??true,true)
+  }
+  console.log('Nuxt 本地代理未建立默认会话，请求租户数据需要登录。')
 } finally {nuxt.kill('SIGTERM')}

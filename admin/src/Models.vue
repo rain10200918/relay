@@ -1,355 +1,292 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { Message } from '@arco-design/web-vue'
 import {
-  ArrowLeft,
   ArrowUpRight,
-  Boxes,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clapperboard,
+  Copy,
   Image,
   Layers,
   Search,
-  SlidersHorizontal,
   X,
 } from '@lucide/vue'
-import {
-  filterModels,
-  gates,
-  statuses,
-  variant,
-  seriesOrder,
-  position,
-  sortByCard,
-  type Overview,
-  type Model,
-} from './domain'
+import { availabilityLabels, contracts, mediaLabel, platformCards, statuses, type Overview } from './domain'
+import { pokooCards, points, series, type Availability } from './pokoo'
+import { error } from './control'
 import Mark from './Mark.vue'
-import { pokooCards, points, series, type Availability, type PokooModel, type Health } from './pokoo'
+import Performance from './Performance.vue'
+import RecentOrders from './RecentOrders.vue'
+import RouteDetail from './RouteDetail.vue'
 import PokooPerformance from './PokooPerformance.vue'
 import PokooDetail from './PokooDetail.vue'
-import Performance from './Performance.vue'
 import './models.css'
 
 const props = defineProps<{ info: Overview; pokoo?: Availability }>()
-interface Card {
-  model: string
-  name: string
-  media: Model['media']
-  status: Health
-  local?: Model
-  pokoo?: PokooModel
-}
-const labels = { ...statuses, soldout: '售罄' }
-const statusLabels = computed(() => (props.pokoo ? labels : statuses))
 const route = useRoute()
 const router = useRouter()
-const family = ref(String(route.query.family || ''))
-const media = ref(props.pokoo ? '' : String(route.query.media || ''))
-const status = ref(String(route.query.status || ''))
-const query = ref(String(route.query.q || ''))
-const page = ref(Math.max(1, Math.trunc(Number(route.query.page)) || 1))
-const approvedOnly = ref(!!props.pokoo && route.query.approved === '1')
-const ch = computed(() => props.info.channel)
-const m = computed(() => props.info.models.find((row) => row.model === route.params.id))
-const publicModel = computed(() => props.pokoo?.items.find((row) => row.id === route.params.id))
-const names = computed(() =>
-  props.pokoo ? props.pokoo.items.map(series) : props.info.models.map((row) => row.name),
-)
-const groups = computed(() => [
-  '',
-  ...[...new Set(names.value)].sort((a, b) => position(seriesOrder, a) - position(seriesOrder, b)),
-])
 const types = [
   { key: '', label: '全部模型', icon: Layers },
-  { key: 'video', label: '视频模型', icon: Clapperboard },
-  { key: 'image', label: '图片模型', icon: Image },
+  { key: 'video', label: '视频', icon: Clapperboard },
+  { key: 'image', label: '图片', icon: Image },
 ]
-const byFamily = computed<Card[]>(() =>
-  props.pokoo
-    ? pokooCards(props.pokoo.items, query.value, family.value, approvedOnly.value)
-    : filterModels(props.info.models, query.value, family.value, '', '')
-        .sort(sortByCard)
-        .map((local) => ({
-          model: local.model,
-          name: local.name,
-          media: local.media,
-          status: local.status,
-          local,
-        })),
-)
-const byMedia = computed(() => byFamily.value.filter((row) => !media.value || row.media === media.value))
-const matched = computed(() => byMedia.value.filter((row) => !status.value || row.status === status.value))
-const pages = computed(() => Math.max(1, Math.ceil(matched.value.length / 6)))
-const shown = computed(() => matched.value.slice((page.value - 1) * 6, page.value * 6))
-const filters = computed(() => ({
-  source: props.pokoo ? 'pokoo' : undefined,
-  approved: approvedOnly.value ? '1' : undefined,
-  family: family.value || undefined,
-  media: media.value || undefined,
-  q: query.value || undefined,
-  status: status.value || undefined,
-  page: page.value > 1 ? String(page.value) : undefined,
-}))
-watch([family, media, status, query, approvedOnly], () => {
-  page.value = 1
+const labels = { ...statuses, soldout: '售罄' }
+const statusLabels = computed(() => {
+  if (props.pokoo) return labels
+  if (status.value === 'unknown' || byMedia.value.some((r) => r.status === 'unknown'))
+    return availabilityLabels
+  const { available, unavailable } = availabilityLabels
+  return { available, unavailable }
 })
+const query = computed(() => String(route.query.q || ''))
+const media = computed(() => (props.pokoo ? '' : String(route.query.media || '')))
+const family = computed(() => String(route.query.family || ''))
+const recent = computed(() => !props.pokoo && route.query.view === 'orders')
+const approved = computed(() => route.query.approved === '1')
+const status = computed(() => String(route.query.status || ''))
+const families = computed(() => ['', ...new Set(props.pokoo?.items.map(series))])
+const rows = computed(() =>
+  props.pokoo
+    ? pokooCards(props.pokoo.items, query.value, family.value, approved.value)
+    : platformCards(props.info, query.value, !!error.value),
+)
+const byMedia = computed(() => rows.value.filter((r) => !media.value || r.media === media.value))
+const matched = computed(() => byMedia.value.filter((r) => !status.value || status.value === r.status))
+const pages = computed(() => Math.max(1, Math.ceil(matched.value.length / 6)))
+const id = computed(() => String(route.params.id || ''))
+const selected = computed(() =>
+  !props.pokoo && id.value ? contracts(props.info).find((r) => r.model === id.value) : undefined,
+)
+const expanded = computed(() => selected.value?.platform || id.value)
+const page = computed(() => {
+  const index = matched.value.findIndex((row) => row.model === expanded.value)
+  if (index >= 0) return Math.floor(index / 6) + 1
+  return Math.min(pages.value, Math.max(1, Math.trunc(Number(route.query.page)) || 1))
+})
+const shown = computed(() => matched.value.slice((page.value - 1) * 6, page.value * 6))
+const detached = computed(() => id.value && !shown.value.some((row) => row.model === expanded.value))
+function filter(key: string, value: string) {
+  if (key === 'view') {
+    router.replace({ path: route.path, query: { ...route.query, view: value || undefined } })
+    return
+  }
+  router.replace({ path: '/models', query: { ...route.query, page: undefined, [key]: value || undefined } })
+}
+function reset() {
+  router.replace({ path: '/models', query: props.pokoo ? { source: 'pokoo' } : {} })
+}
+function toggle(model: string) {
+  const open = model !== expanded.value
+  router.push({ path: open ? '/models/' + encodeURIComponent(model) : '/models', query: route.query })
+}
+async function copy(model: string) {
+  try {
+    await navigator.clipboard.writeText(model)
+    Message.success('已复制模型 ID')
+  } catch {
+    Message.error('复制失败，请手动复制模型 ID')
+  }
+}
+// Direct links from the route table reveal the same inline disclosure as a click.
 watch(
-  pages,
-  (n) => {
-    page.value = Math.min(n, page.value)
+  id,
+  async (value) => {
+    if (!value) return
+    await nextTick()
+    const target =
+      document.querySelector<HTMLElement>('.models .route-detail.highlight') ??
+      document.querySelector<HTMLElement>('.models .model-view')
+    if (
+      target &&
+      (target.getBoundingClientRect().bottom > window.innerHeight || target.getBoundingClientRect().top < 0)
+    )
+      target.scrollIntoView({ block: 'nearest' })
   },
   { immediate: true },
 )
-watch(filters, (query) => {
-  if (!route.params.id) router.replace({ path: '/models', query })
-})
-function reset() {
-  approvedOnly.value = false
-  family.value = ''
-  media.value = ''
-  status.value = ''
-  query.value = ''
-  page.value = 1
-}
-function detail(id: string) {
-  const path = '/models/' + encodeURIComponent(id)
-  router.push({ path, query: filters.value })
-}
 </script>
 
 <template>
-  <div v-if="!route.params.id" class="board" :class="{ 'pokoo-board': pokoo }">
-    <section class="families">
-      <button v-for="name in groups" :key="name" :class="{ chosen: family === name }" @click="family = name">
-        <Mark :name="name" />
-        <span
-          ><b>{{ name || '全部系列' }}</b
-          ><small
-            >{{ names.filter((r) => !name || r === name).length }} 个{{ pokoo ? '模型' : '渠道' }}</small
-          ></span
-        >
-      </button>
-      <RouterLink v-if="!pokoo" to="/catalog"><Boxes />星创目录 · {{ ch.code }}</RouterLink>
-    </section>
-    <section class="wall">
-      <div class="split type-row">
-        <h2 v-if="pokoo" class="pokoo-title">
-          <Clapperboard />视频模型 <small>{{ pokoo.items.length }}</small>
-        </h2>
-        <div class="types" v-else>
+  <div class="board stack" :class="{ 'pokoo-board': pokoo }">
+    <div class="panel filters">
+      <div class="split">
+        <template v-if="pokoo">
+          <h2 class="pokoo-title">
+            <Clapperboard />视频模型 <small>{{ pokoo.items.length }}</small>
+          </h2>
+          <button
+            class="only-approved"
+            :aria-pressed="approved"
+            @click="filter('approved', approved ? '' : '1')"
+          >
+            仅本地核准 {{ pokoo.items.filter((r) => r.approved === true).length }}
+          </button>
+        </template>
+        <div v-else class="types" role="group" aria-label="模型类别">
           <button
             v-for="type in types"
             :key="type.key"
-            :class="{ chosen: media === type.key }"
-            @click="media = type.key"
+            :aria-pressed="media === type.key"
+            @click="filter('media', type.key)"
           >
             <component :is="type.icon" />{{ type.label
-            }}<span>{{ byFamily.filter((r) => !type.key || r.media === type.key).length }}</span>
+            }}<span>{{ rows.filter((r) => !type.key || r.media === type.key).length }}</span>
           </button>
         </div>
-        <button
-          v-if="pokoo"
-          class="only-approved"
-          :aria-pressed="approvedOnly"
-          @click="approvedOnly = !approvedOnly"
-        >
-          <i class="dot" />仅本地核准 {{ pokoo.items.filter((row) => row.approved === true).length }}
-        </button>
-        <label class="search"
-          ><Search /><input
-            id="global-search"
-            v-model="query"
-            placeholder="搜索模型、编码或提供商"
-            aria-label="搜索模型、编码或提供商"
-          /><button v-if="query" @click="query = ''" aria-label="清空搜索"><X /></button
-          ><kbd v-else>⌘ K</kbd></label
-        >
+        <label class="search">
+          <Search /><input
+            id="model-search"
+            :value="query"
+            placeholder="搜索模型、ID 或渠道"
+            aria-label="搜索模型、ID 或渠道"
+            @input="filter('q', ($event.target as HTMLInputElement).value)"
+          />
+          <button v-if="query" @click="filter('q', '')" aria-label="清空搜索"><X /></button>
+        </label>
       </div>
-      <div class="split state-row">
-        <div class="status-types">
-          <button :class="{ selected: !status }" @click="status = ''">
+      <div v-if="pokoo" class="families" role="group" aria-label="模型系列">
+        <button
+          v-for="name in families"
+          :key="name"
+          :aria-pressed="family === name"
+          @click="filter('family', name)"
+        >
+          {{ name || '全部系列' }}
+        </button>
+      </div>
+      <div class="split">
+        <div class="status-types" role="group" aria-label="可用状态">
+          <button :aria-pressed="!status" @click="filter('status', '')">
             全部状态<span>{{ byMedia.length }}</span>
           </button>
           <button
             v-for="(label, key) in statusLabels"
             :key="key"
-            :class="{ selected: status === key }"
-            @click="status = key"
+            :aria-pressed="status === key"
+            @click="filter('status', key)"
           >
             <i class="dot" :class="key" />{{ label
             }}<span>{{ byMedia.filter((r) => r.status === key).length }}</span>
           </button>
         </div>
-        <div class="page-controls">
-          <small>{{ matched.length }} 个{{ pokoo ? '模型' : '渠道' }} · {{ page }} / {{ pages }}</small>
-          <button :disabled="page === 1" aria-label="上一页" @click="page--"><ChevronLeft /></button>
-          <button :disabled="page === pages" aria-label="下一页" @click="page++"><ChevronRight /></button>
+        <div v-if="pages > 1" class="page-controls row">
+          <small>{{ page }} / {{ pages }}</small>
+          <button :disabled="page === 1" aria-label="上一页" @click="filter('page', String(page - 1))">
+            <ChevronLeft />
+          </button>
+          <button :disabled="page === pages" aria-label="下一页" @click="filter('page', String(page + 1))">
+            <ChevronRight />
+          </button>
+        </div>
+        <div v-if="!pokoo" class="time-range" role="group" aria-label="订单统计范围">
+          <button :aria-pressed="!recent" @click="filter('view', '')">近 120 分钟</button>
+          <button :aria-pressed="recent" @click="filter('view', 'orders')">
+            最近 {{ info.orders.length }} 单
+          </button>
         </div>
       </div>
-      <div class="cards">
-        <article v-for="item in shown" :key="item.model" class="model-panel" :data-model="item.model">
-          <div class="model-heading">
-            <Mark :name="item.name" />
-            <h2>{{ item.name }}</h2>
-            <span class="health" :class="item.status"><i class="dot" />{{ labels[item.status] }}</span>
-          </div>
-          <template v-if="item.pokoo && pokoo">
-            <div class="spec">
-              <b>{{ item.pokoo.name }}</b>
-              <small
-                ><em>{{ points(item.pokoo) }}</em>
-                {{ item.pokoo.capabilities?.resolutions?.join(' / ') }}</small
-              >
-              <span>{{ item.model }}</span>
-              <span v-if="item.pokoo.approved && item.pokoo.platform" class="local-code"
-                >平台 ID · {{ item.pokoo.platform }}</span
-              >
-            </div>
-            <PokooPerformance :data="pokoo" :model="item.pokoo" />
-          </template>
-          <template v-else-if="item.local">
-            <div class="spec">
-              <b
-                >{{ variant(item.local) }}{{ variant(item.local) ? ' · ' : '' }}{{ item.local.resolution }}
-                {{ item.local.price }} 豆 / {{ item.local.unit }}</b
-              >
-              <small
-                >参考上限 {{ item.local.max_images }} 图<span v-if="item.media === 'video'">
-                  / {{ item.local.max_videos }} 视频 / {{ item.local.max_audios }} 音频</span
-                ></small
-              >
-              <span>{{ item.model }}</span>
-            </div>
-            <Performance :model="item.local" />
-          </template>
-          <footer>
-            <Clapperboard v-if="item.media === 'video'" /><Image v-else />
-            {{ item.media === 'video' ? '视频' : '图片' }}模型
-            <span v-if="item.pokoo" :class="{ approved: item.pokoo.approved === true }">{{
-              item.pokoo.approved === true ? '本地已核准' : '仅展示'
-            }}</span>
-            <span v-else-if="item.local">{{ gates[item.local.gate] }}</span>
-            <button @click="detail(item.model)" :aria-label="'查看详情 ' + item.model">
-              查看详情 <ChevronRight />
-            </button>
-          </footer>
-        </article>
-      </div>
-      <div class="blank" v-if="!shown.length">
-        <p>{{ names.length ? '没有符合条件的模型' : '暂未获取模型目录' }}</p>
-        <button v-if="names.length" @click="reset">清除筛选</button>
-        <RouterLink v-else-if="!pokoo" to="/catalog">前往校验目录</RouterLink>
-      </div>
-    </section>
-  </div>
-  <PokooDetail v-else-if="pokoo" :data="pokoo" :model="publicModel" :filters="filters" />
-  <div v-else class="model-view stack">
-    <div class="row crumb">
-      <RouterLink :to="{ path: '/models', query: filters }"><ArrowLeft /> 全部模型</RouterLink>
-      <ChevronRight /> 模型详情 <span>{{ ch.name }} / {{ ch.code }} · 近 120 分钟</span>
     </div>
-    <template v-if="m">
-      <section class="model-panel model-heading">
-        <Mark :name="m.name" />
-        <div>
-          <h2>{{ m.name }} · {{ variant(m) || m.resolution }}</h2>
-          <small>{{ m.model }}</small>
-        </div>
-        <span class="health" :class="m.status"><i class="dot" />{{ statuses[m.status] }}</span>
-        <div>
-          <small>平台模型</small
-          ><RouterLink
-            v-if="m.platform"
-            :to="{ path: '/quote', query: { platform: m.platform, model: m.model } }"
-            >{{ m.platform }}</RouterLink
-          ><template v-else>未绑定</template>
-        </div>
-        <div><small>介质</small>{{ m.media === 'video' ? '视频' : '图片' }}模型</div>
-        <div><small>目录价格</small>{{ m.resolution }} {{ m.price }} 豆 / {{ m.unit }}</div>
-        <RouterLink class="purple" to="/account"><SlidersHorizontal /> 查看渠道账户</RouterLink>
-      </section>
-      <div class="two wide">
-        <section class="model-panel">
-          <div class="split">
-            <h2>生成表现</h2>
-            <small>按完结任务统计 · 每格 10 分钟</small>
+
+    <small v-if="!pokoo" class="scope-note">
+      <template v-if="recent">按当前租户最近提交的订单统计，渠道归属取每单最后一次派发。</template>
+      <template v-else>
+        <span>当前租户已派发的完结订单 · 每格 10 分钟</span>
+        <span class="outcome-key">
+          <span><i class="dot available" />全部成功</span>
+          <span><i class="dot flaky" />部分失败</span>
+          <span><i class="dot unavailable" />全部失败</span>
+          <span><i class="dot unknown" />无样本</span>
+        </span>
+      </template>
+    </small>
+    <section v-if="detached" class="panel pad stack model-view">
+      <div class="split">
+        <h2>{{ selected?.name || id }}</h2>
+        <button @click="reset">返回全部模型<X /></button>
+      </div>
+      <RouteDetail v-if="selected" :row="selected" :info="info" :recent="recent" />
+      <small v-else>当前列表未找到该模型，请检查模型 ID 和筛选条件。</small>
+    </section>
+    <div class="cards" v-if="shown.length">
+      <article v-for="item in shown" :key="item.model" class="panel model-panel" :data-model="item.model">
+        <div class="model-heading">
+          <Mark :name="item.name" :media="item.media" />
+          <div>
+            <h2>{{ item.name }}</h2>
+            <button class="model-code" :title="'复制 ' + item.model" @click="copy(item.model)">
+              {{ item.model }}<Copy />
+            </button>
           </div>
-          <Performance :model="m"
-            ><div>
-              <small>完结任务</small><b>{{ m.success + m.failed }}</b>
-            </div></Performance
-          >
-          <footer class="split">
-            <small v-for="(label, key) in statuses" :key="key"
-              ><i class="dot" :class="key" />{{ label }}</small
-            >
-            <RouterLink to="/monitor">调度监控 <ArrowUpRight /></RouterLink>
-          </footer>
-        </section>
-        <section class="model-panel">
-          <div class="split">
-            <h2>新单准入</h2>
-            <RouterLink to="/catalog">复核目录 <ArrowUpRight /></RouterLink>
-          </div>
-          <dl>
-            <dt>模型与规格</dt>
-            <dd>
-              <template v-if="m.max_duration">{{ m.min_duration }} 至 {{ m.max_duration }} 秒 · </template
-              >{{ m.resolution }}
-            </dd>
-            <dt>账户名额</dt>
-            <dd>{{ ch.active }} / {{ ch.capacity }}</dd>
-            <dt>共享查询预算</dt>
-            <dd>{{ ch.poll_used }} / {{ ch.poll_limit }} 次每分钟</dd>
-            <dt>接入状态</dt>
-            <dd>{{ gates[m.gate] }}</dd>
-          </dl>
-          <div class="notice" :class="{ disabled: !ch.enabled || !m.enabled }">
+          <span class="badge" :class="item.status">
             {{
-              !ch.enabled
-                ? '渠道已暂停接单'
-                : m.enabled
-                  ? '已启用，提交时校验预算和可用名额'
-                  : '当前模型未开放新单'
+              'platform' in item
+                ? availabilityLabels[item.status]
+                : (pokoo?.source === 'snapshot' ? '快照 · ' : '公示 · ') + labels[item.status]
             }}
+          </span>
+        </div>
+        <template v-if="'platform' in item">
+          <div class="channel-row">
+            <span>{{ mediaLabel(item.media) }} · 可用线路</span>
+            <b v-for="channel in item.channels" :key="channel.code" :title="channel.code">
+              {{ channel.name }} {{ error ? '—' : channel.enabled + '/' + channel.total }}
+            </b>
+            <span v-if="!item.channels.length">未返回渠道明细</span>
           </div>
-        </section>
-      </div>
-      <div class="two">
-        <section class="model-panel">
-          <h2>参考素材与规格</h2>
-          <div class="limits">
-            <div
-              v-for="(limit, label) in {
-                参考图片: m.max_images,
-                参考视频: m.max_videos,
-                参考音频: m.max_audios,
-              }"
-              :key="label"
+          <RecentOrders v-if="recent" :orders="info.orders.filter((o) => o.model === item.model)" />
+          <Performance v-else :model="item.platform" />
+        </template>
+        <template v-else-if="pokoo">
+          <div class="spec">
+            <b>{{ item.pokoo.name }}</b>
+            <small
+              >{{ points(item.pokoo) }} · {{ item.pokoo.approved ? '本地已核准' : '仅展示' }}
+              <span class="local-code" v-if="item.pokoo.approved">{{ item.pokoo.platform }}</span></small
             >
-              <small>{{ label }}</small>{{ limit ? '最多 ' + limit + ' 份' : '不支持' }}
-            </div>
           </div>
-          <small>可选画幅　{{ m.aspect_ratios?.join(' / ') || '未提供' }}</small>
-        </section>
-        <section class="model-panel">
-          <div class="split">
-            <h2>原币采购价</h2>
-            <RouterLink to="/ledger">原币账单 <ArrowUpRight /></RouterLink>
-          </div>
-          <dl>
-            <dt>输出规格</dt>
-            <dd>{{ m.resolution }}</dd>
-            <dt>目录单价</dt>
-            <dd>{{ m.price }} 豆 / {{ m.unit }}</dd>
-            <dt>采购渠道</dt>
-            <dd>{{ ch.name }} · {{ ch.code }}</dd>
-          </dl>
-        </section>
-      </div>
-    </template>
-    <p v-else>该模型不在当前目录中</p>
+          <PokooPerformance :data="pokoo" :model="item.pokoo" />
+        </template>
+        <footer class="split">
+          <button :aria-expanded="item.model === expanded" @click="toggle(item.model)">
+            {{ 'platform' in item ? '渠道明细' : '公示详情' }} <ChevronDown />
+          </button>
+          <RouterLink v-if="'platform' in item" :to="{ path: '/orders', query: { q: item.model } }"
+            >查看订单 <ArrowUpRight
+          /></RouterLink>
+          <RouterLink
+            v-else-if="item.pokoo.approved && item.pokoo.platform"
+            :to="'/models/' + encodeURIComponent(item.pokoo.id)"
+            >本地线路 <ArrowUpRight
+          /></RouterLink>
+        </footer>
+        <div class="model-view" v-if="item.model === expanded">
+          <template v-if="'platform' in item">
+            <RouteDetail
+              v-for="r in item.bindings"
+              :key="r.channel_code + r.model"
+              :row="r"
+              :info="info"
+              :recent="recent"
+              :selected="selected?.model === r.model"
+            />
+            <small v-if="!item.bindings.length">当前渠道范围内无绑定记录。</small>
+          </template>
+          <PokooDetail v-else-if="pokoo" :data="pokoo" :model="item.pokoo" />
+        </div>
+      </article>
+    </div>
+    <div class="blank panel" v-else-if="!detached">
+      <template v-if="!pokoo && !info.platform_models">未获取到平台模型状态，请检查管理接口版本。</template>
+      <template v-else-if="!(pokoo ? pokoo.items.length : info.platform_models?.length)"
+        >当前暂无模型</template
+      >
+      <template v-else>
+        <p>没有符合条件的模型</p>
+        <button @click="reset">清除筛选</button>
+      </template>
+    </div>
   </div>
 </template>

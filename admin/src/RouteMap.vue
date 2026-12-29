@@ -27,7 +27,7 @@ const groups = computed(() => {
     <div class="section-head">
       <h2>视频模型调度</h2>
       <span class="badge processing">{{ policy.name }}</span>
-      <small>启动时配置 · {{ policy.description }}</small>
+      <small>{{ policy.description }}</small>
       <RouterLink to="/catalog">渠道目录 <ArrowUpRight /></RouterLink>
     </div>
     <div class="scroll">
@@ -35,8 +35,8 @@ const groups = computed(() => {
         <thead>
           <tr>
             <th>平台模型 ID</th>
-            <th>星创上游模型</th>
-            <th>Pokoo 上游模型</th>
+            <th>{{ info.channel.name || info.channel.code }} 上游模型</th>
+            <th>{{ info.pokoo_channel?.supplier || 'Pokoo' }} 上游模型</th>
             <th>最近派发</th>
             <th>操作</th>
           </tr>
@@ -50,10 +50,7 @@ const groups = computed(() => {
               <RouterLink
                 v-for="m in group.items.filter((r) => r.points === points)"
                 :key="m.model"
-                :to="{
-                  path: '/models/' + encodeURIComponent(m.model),
-                  query: { source: points ? 'pokoo' : undefined },
-                }"
+                :to="'/models/' + encodeURIComponent(m.model)"
               >
                 <i class="dot" :class="{ warn: !m.enabled }" :title="m.enabled ? '已启用' : '未启用'" />{{
                   m.model
@@ -62,7 +59,9 @@ const groups = computed(() => {
               <template v-if="!group.items.some((r) => r.points === points)">—</template>
             </td>
             <td>
-              <small v-for="v in group.volume" :key="v.code">{{ v.code }} · {{ v.count }} 单</small>
+              <small v-for="v in group.volume" :key="v.code">{{
+                v.code ? v.code + ' · ' + v.count + ' 单' : '渠道编号未采集'
+              }}</small>
             </td>
             <td>
               <RouterLink
@@ -81,7 +80,6 @@ const groups = computed(() => {
     >
   </section>
 </template>
-
 <style scoped>
 .route-map td a {
   display: flex;

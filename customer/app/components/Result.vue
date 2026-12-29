@@ -2,7 +2,7 @@
 import { ArrowUpRight, Check, Clock3, Copy, Download, LoaderCircle, RefreshCw, TriangleAlert, X } from '@lucide/vue'
 import { issue, request, objectURL } from '../lib/api'
 import { dateOf, isFinal, money, shortId, taskText, taskTone, timeOf, type Task } from '../lib/domain'
-import { copy, mode, models, refreshBalance, reuse, taskId } from '../lib/state'
+import { copy, models, refreshBalance, reuse, taskId } from '../lib/state'
 const task=ref<Task>(), error=ref(''), loading=ref(false), canceling=ref(false)
 const current=computed(()=>task.value)
 const video=computed(()=>current.value?.operation==='video')
@@ -62,7 +62,6 @@ onUnmounted(()=>{serial++;window.clearTimeout(timer)})
         <template v-if="output">
           <video v-if="video" :key="output.url" :src="objectURL(output.url)" controls playsinline preload="metadata"/>
           <img v-else :src="objectURL(output.url)" alt="任务生成结果">
-          <span v-if="mode==='mock'" class="mock">本地模拟结果</span>
         </template>
         <div v-else class="waiting">
           <LoaderCircle v-if="!isFinal(task)" class="spin"/><TriangleAlert v-else/>
@@ -117,12 +116,12 @@ onUnmounted(()=>{serial++;window.clearTimeout(timer)})
 <style scoped>
 .result{grid-template-columns:minmax(0,733fr) minmax(0,407fr)}
 .id{color:var(--muted)}
-.viewer{width:100%;aspect-ratio:16/9;background:#152137;border-radius:10px;overflow:hidden;position:relative;display:grid;grid-template:100%/100%}
+.viewer{width:100%;aspect-ratio:16/9;background:var(--canvas);border-radius:10px;overflow:hidden;position:relative;display:grid;grid-template:100%/100%}
 .viewer video,.viewer img{width:100%;height:100%;object-fit:contain}
-.waiting{color:white;display:grid;justify-items:center;align-content:center;gap:14px;padding:16px;text-align:center;overflow:auto}
-.waiting svg{width:34px;height:34px}
-.waiting span{color:#bbc7de;overflow-wrap:anywhere}
-.mock{position:absolute;top:12px;left:12px;border-radius:5px;font-size:12px;background:#152137bf;color:white;padding:4px 9px;pointer-events:none}
+.waiting{color:var(--ink);display:grid;justify-items:center;align-content:center;gap:14px;padding:16px;text-align:center;overflow:auto}
+.waiting svg{width:34px;height:34px;color:var(--amber)}
+.waiting svg.spin{color:var(--blue)}
+.waiting span{color:var(--muted);overflow-wrap:anywhere}
 .specs{margin:26px 0 23px;padding-bottom:28px;border-bottom:1px solid var(--line)}
 .specs h2{margin-bottom:6px}
 .prompt{line-height:1.95;font-size:15px;white-space:pre-wrap;margin:14px 0 25px}
@@ -132,11 +131,11 @@ onUnmounted(()=>{serial++;window.clearTimeout(timer)})
 .step small{margin-left:auto}
 .step svg{width:14px;height:14px;stroke-width:2.3}
 .step:not(:last-of-type):after{content:'';position:absolute;top:calc(50% + 11px);left:10px;width:2px;height:calc(100% - 22px);background:var(--line)}
-.step.done:not(:last-of-type):after{background:#cdeee4}
+.step.done:not(:last-of-type):after{background:#5cd4a354}
 .step.done{color:var(--ink)}
-.step.done>span{color:var(--green);background:#dff7ec}
-.step.active>span{color:var(--blue);background:var(--pale)}
-.step.failed>span{color:var(--red);background:#fdecef}
+.step.done>span{color:var(--green);background:var(--green-soft)}
+.step.active>span{color:var(--blue);background:var(--blue-soft)}
+.step.failed>span{color:var(--red);background:var(--red-soft)}
 .funds{flex:1}
 .funds .kv{min-height:45px}
 .funds .between:last-child{border-top:1px solid var(--line);padding-top:20px;margin-top:13px}

@@ -32,11 +32,9 @@ func engine(ports config.Topology, addr, role, driver string) *gin.Engine {
 	r.GET("/healthz", gin.WrapF(lifecycle.Health(role, driver)))
 	return r
 }
-func preview(file, cookie, key, path string) gin.HandlerFunc {
+func preview(file string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Header("Cache-Control", "no-store")
-		c.SetSameSite(http.SameSiteStrictMode)
-		c.SetCookie(cookie, key, 86400, path, "", false, true)
 		c.File(file)
 	}
 }
@@ -58,15 +56,21 @@ func notFound(c *gin.Context) { web.Fail(c, 404, "not_found", "接口未开放")
 type Register func(*gin.RouterGroup)
 
 func API(ports config.Topology, key, driver string, register Register) *gin.Engine {
+	return APIWithAuth(ports, middleware.LabBearer(key), driver, register)
+}
+func APIWithAuth(ports config.Topology, auth gin.HandlerFunc, driver string, register Register) *gin.Engine {
 	const site = "customer/.output/public"
 	r := engine(ports, ports.API, "api", driver)
-	register(r.Group("/v1", middleware.Auth(middleware.CustomerCookie, key)))
-	r.GET("/", preview(site+"/index.html", middleware.CustomerCookie, key, "/v1"))
+	register(r.Group("/v1", auth))
+	r.GET("/", preview(site+"/index.html"))
 	r.Static("/_nuxt", site+"/_nuxt")
 	r.GET("/admin", func(c *gin.Context) { c.Redirect(302, "/admin/") })
 	admin, media := forward(ports.Admin), forward(ports.Transfer)
 	r.Any("/admin/*path", admin)
 	r.Any("/control/*path", admin)
+	// Only this exact customer-scoped path is forwarded to the catalog
+	// projection. No control-plane authorization is added by this proxy.
+	r.GET("/v1/catalog", admin)
 	r.Any("/objects/*path", media)
 	r.Any("/v1/files", media)
 	r.Any("/v1/files/*path", media)
@@ -81,10 +85,13 @@ func API(ports config.Topology, key, driver string, register Register) *gin.Engi
 	return r
 }
 func Admin(ports config.Topology, key, driver string, register Register) *gin.Engine {
+	return AdminWithAuth(ports, middleware.LabBearer(key), driver, register)
+}
+func AdminWithAuth(ports config.Topology, auth gin.HandlerFunc, driver string, register Register) *gin.Engine {
 	const site = "admin/dist"
 	r := engine(ports, ports.Admin, "admin", driver)
-	register(r.Group("/control", middleware.Auth(middleware.AdminCookie, key)))
-	r.GET("/admin/", preview(site+"/index.html", middleware.AdminCookie, key, "/control"))
+	register(r.Group("/control", auth))
+	r.GET("/admin/", preview(site+"/index.html"))
 	r.Static("/admin/assets", site+"/assets")
 	r.NoRoute(func(c *gin.Context) {
 		if c.Request.Method == "GET" && strings.HasPrefix(c.Request.URL.Path, "/admin/") {
@@ -96,8 +103,17 @@ func Admin(ports config.Topology, key, driver string, register Register) *gin.En
 	return r
 }
 func Transfer(ports config.Topology, key, driver string, register func(*gin.RouterGroup, *gin.Engine)) *gin.Engine {
+	return TransferWithAuth(ports, middleware.LabBearer(key), driver, register)
+}
+func TransferWithAuth(ports config.Topology, auth gin.HandlerFunc, driver string, register func(*gin.RouterGroup, *gin.Engine)) *gin.Engine {
 	r := engine(ports, ports.Transfer, "transfer", driver)
-	register(r.Group("/v1", middleware.Auth(middleware.CustomerCookie, key)), r)
+	register(r.Group("/v1", auth), r)
 	r.NoRoute(notFound)
 	return r
+}
+
+// Both public model paths resolve to the same customer projection. The
+// destination enforces credentials once, including the per-key daily counter.
+func ForwardModels(r *gin.Engine, ports config.Topology) {
+	r.GET("/v1/models", forward(ports.Admin))
 }

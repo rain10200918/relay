@@ -1,5 +1,5 @@
-// Package media serves the authenticated file API and capability-based
-// object endpoints. Objects are streamed and support HEAD and ranged GET.
+// Package media serves the authenticated file API and signed worker inputs.
+// Objects are streamed and support HEAD and ranged GET.
 package media
 
 import (
@@ -20,6 +20,7 @@ type Handler struct{ service *asset.Service }
 
 func New(s *asset.Service) *Handler { return &Handler{service: s} }
 
+// Register is the fixed-tenant lab protocol. It has its own transfer router.
 func (h *Handler) Register(v *gin.RouterGroup, r *gin.Engine) {
 	v.POST("/files", h.registerFile)
 	v.GET("/files", h.files)
@@ -28,6 +29,37 @@ func (h *Handler) Register(v *gin.RouterGroup, r *gin.Engine) {
 	r.PUT("/objects/:id", h.object)
 	r.GET("/objects/:id", h.object)
 	r.HEAD("/objects/:id", h.object)
+}
+
+// RegisterCustomers keeps customer reads and writes under the authenticated
+// group. Neither a leaked URL nor a tenant supplied in a request can grant
+// access. The only uncredentialed route is read-only and requires an internal
+// signature plus an input currently in use by a worker.
+func RegisterCustomers(current func(*gin.Context) string, service func(string) *asset.Service, inputs *asset.Service) func(*gin.RouterGroup, *gin.Engine) {
+	bind := func(fn func(*Handler, *gin.Context)) gin.HandlerFunc {
+		return func(c *gin.Context) {
+			tenant := current(c)
+			if uuid.Validate(tenant) != nil {
+				web.Fail(c, http.StatusUnauthorized, "unauthorized", "请先登录或提供有效的访问密钥")
+				return
+			}
+			c.Header("Cache-Control", "private, no-store")
+			c.Header("Cross-Origin-Resource-Policy", "same-origin")
+			fn(New(service(tenant)), c)
+		}
+	}
+	return func(v *gin.RouterGroup, r *gin.Engine) {
+		v.POST("/files", bind((*Handler).registerFile))
+		v.GET("/files", bind((*Handler).files))
+		v.GET("/files/:id", bind((*Handler).files))
+		v.POST("/files/:id/complete", bind((*Handler).files))
+		v.PUT("/files/:id/content", bind((*Handler).object))
+		v.GET("/files/:id/content", bind((*Handler).object))
+		v.HEAD("/files/:id/content", bind((*Handler).object))
+		worker := New(inputs)
+		r.GET("/objects/:id", worker.object)
+		r.HEAD("/objects/:id", worker.object)
+	}
 }
 
 func (h *Handler) registerFile(c *gin.Context) {

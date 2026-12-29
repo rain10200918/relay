@@ -232,7 +232,7 @@ const pending = (o: Order) => (o.purchase_state === 'open' ? '待核账' : '—'
           </section>
           <section class="panel pad">
             <div class="split">
-              <h2>原币采购</h2>
+              <h2>最后一次派发的原币采购</h2>
               <span class="badge" :class="order.purchase_state">{{
                 purchaseStatus[order.purchase_state]
               }}</span>
@@ -241,7 +241,7 @@ const pending = (o: Order) => (o.purchase_state === 'open' ? '待核账' : '—'
               <dt>原币预占</dt>
               <dd>{{ nativeAmount(order, order.beans) }}</dd>
               <dt>初始采购上界</dt>
-              <dd>{{ currency(order.cap_mu) }}</dd>
+              <dd>{{ order.beans ? currency(order.cap_mu) : '—' }}</dd>
               <dt>累计实扣</dt>
               <dd>{{ order.revision ? nativeAmount(order, order.debit) : pending(order) }}</dd>
               <dt>累计退回</dt>
@@ -268,10 +268,10 @@ const pending = (o: Order) => (o.purchase_state === 'open' ? '待核账' : '—'
                 <CircleCheck /> <b>订单受理</b><small>最高授权 {{ currency(order.authorized_mu) }}</small>
               </div>
               <div v-if="order.attempt_id">
-                <Shield /><b>上游派发</b
+                <Shield /><b>最后一次派发</b
                 ><small
-                  >{{ order.upstream_id ? '上游任务号 ' + order.upstream_id : '尚无上游任务号' }} · 已查单
-                  {{ order.poll_count }} 次</small
+                  >{{ order.upstream_id ? '上游任务号 ' + order.upstream_id : '尚无上游任务号' }} · 查单回执
+                  {{ order.poll_count == null ? '未采集' : order.poll_count + ' 次' }}</small
                 >
               </div>
               <div>
@@ -294,18 +294,18 @@ const pending = (o: Order) => (o.purchase_state === 'open' ? '待核账' : '—'
           </section>
           <section class="panel pad">
             <div class="split">
-              <h2>派发依据</h2>
+              <h2>派发详情</h2>
               <RouterLink
-                v-if="order.currency === 'KOKO_POINTS'"
-                :to="{ path: '/models', query: { source: 'pokoo', q: order.upstream_model } }"
-                >查看公开目录 <ArrowUpRight
+                v-if="order.upstream_model"
+                :to="'/models/' + encodeURIComponent(order.upstream_model)"
+                >查看渠道模型 <ArrowUpRight
               /></RouterLink>
-              <RouterLink v-else-if="station(order) === ch.code" to="/account"
+              <RouterLink v-if="station(order) === ch.code" to="/account"
                 >复核渠道 <ArrowUpRight
               /></RouterLink>
             </div>
             <dl>
-              <dt>渠道账户</dt>
+              <dt>渠道编号</dt>
               <dd>{{ station(order) || '—' }}</dd>
               <dt>上游模型</dt>
               <dd>{{ order.upstream_model || '—' }}</dd>
@@ -318,7 +318,9 @@ const pending = (o: Order) => (o.purchase_state === 'open' ? '待核账' : '—'
         </div>
       </div>
     </template>
-    <section v-else-if="route.params.id" class="panel blank">最近 100 条订单中未找到此订单</section>
+    <section v-else-if="route.params.id" class="panel blank">
+      最近 {{ info.orders.length }} 条订单中未找到此订单
+    </section>
     <template v-else>
       <Kpis
         v-if="billing"
@@ -329,10 +331,10 @@ const pending = (o: Order) => (o.purchase_state === 'open' ? '待核账' : '—'
             '已退 ' + currency(stats.refunded_mu),
             Wallet,
           ],
-          ['已确认采购', currency(stats.purchase_mu), '跨渠道折算为人民币', Building2],
+          ['已确认采购', currency(stats.purchase_mu), '累计全部派发，折算为人民币', Building2],
           ['采购预占', currency(totals.held), totals.codes + ' · 待核保留预占', Coins],
           [
-            '剩余采购预算',
+            '账面剩余预算',
             currency(totals.available),
             totals.codes + ' · 预算 ' + currency(totals.approved),
             Shield,
@@ -352,7 +354,10 @@ const pending = (o: Order) => (o.purchase_state === 'open' ? '待核账' : '—'
                     : '订单列表'
             }}
           </h2>
-          <small>最近 {{ info.orders.length }} 单 · 匹配 {{ rows.length }} 单</small>
+          <small
+            >最近 {{ info.orders.length }} 单 · 匹配 {{ rows.length }} 单 ·
+            渠道及采购仅显示最后一次派发</small
+          >
           <button v-if="ledger" @click="download" :disabled="!rows.length"><Download /> 导出筛选结果</button>
           <RouterLink v-else-if="billing" to="/ledger?purchase=open">待核采购 <ArrowUpRight /></RouterLink>
         </div>
@@ -406,8 +411,8 @@ const pending = (o: Order) => (o.purchase_state === 'open' ? '待核账' : '—'
                 <td>{{ station(o) || '—' }}</td>
                 <template v-if="ledger">
                   <td>{{ nativeAmount(o, o.beans) }}</td>
-                  <td>{{ o.revision ? nativeAmount(o, o.debit) : '—' }}</td>
-                  <td>{{ o.revision ? nativeAmount(o, o.refund) : '—' }}</td>
+                  <td>{{ o.revision ? nativeAmount(o, o.debit) : pending(o) }}</td>
+                  <td>{{ o.revision ? nativeAmount(o, o.refund) : pending(o) }}</td>
                   <td>{{ o.purchase_state === 'confirmed' ? currency(o.purchase_mu) : pending(o) }}</td>
                   <td :title="o.source">{{ short(o.source || '—') }}</td>
                 </template>

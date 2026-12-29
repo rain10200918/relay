@@ -5,10 +5,15 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/gin-gonic/gin"
+	boot "relay/internal/bootstrap/access"
 	"relay/internal/config"
+	"relay/internal/domain/identity"
+	"relay/internal/handler/access"
 	"relay/internal/handler/api"
 	"relay/internal/infrastructure/postgres"
 	"relay/internal/lifecycle"
+	"relay/internal/middleware"
 	repo "relay/internal/repository/order"
 	"relay/internal/router"
 	"relay/internal/service/order"
@@ -42,7 +47,13 @@ func Start(ctx context.Context, cfg config.Config, pool *pgxpool.Pool) error {
 		}
 		return lifecycle.Serve(ctx, cfg.Ports.Bind(cfg.Ports.API), mux)
 	}
-	service := order.New(repo.New(pool, id.Tenant, id.APIKeyID), signer.Link)
-	r := router.API(cfg.Ports, cfg.CustomerKey, id.StorageName(), api.New(service).Register)
+	accounts := boot.New(pool)
+	r := router.APIWithAuth(cfg.Ports, middleware.Customer(accounts), id.StorageName(), func(g *gin.RouterGroup) {
+		api.RegisterPortal(g, func(p identity.Principal) *order.Service {
+			return order.New(repo.New(pool, p.TenantID, p.KeyID), signer.ForTenant(p.TenantID).Link)
+		})
+	})
+	access.RegisterCustomer(r, accounts)
+	router.ForwardModels(r, cfg.Ports)
 	return lifecycle.Serve(ctx, cfg.Ports.Bind(cfg.Ports.API), r)
 }

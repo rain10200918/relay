@@ -27,7 +27,7 @@ const sampled = computed(() => props.model.hasSample !== false)
       <i v-for="(bucket, index) in bars" :key="index" :class="bucket.status" :title="bucket.title" />
     </div>
     <div class="axis">
-      <span>{{ bars.length ? data.windowMinutes + ' 分钟前' : '无分时数据' }}</span>
+      <span>{{ bars.length ? '公示窗口 ' + data.windowMinutes + ' 分钟' : '无分时数据' }}</span>
       <span>{{ model.windowLabel ? '指标 · ' + model.windowLabel : '' }}</span>
       <span>{{ clock(data.updatedAt) }}</span>
     </div>

@@ -9,8 +9,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"relay/internal/domain/identity"
 	"relay/internal/domain/pricing"
 	"relay/internal/dto"
+	"relay/internal/middleware"
 	"relay/internal/service/order"
 	"relay/internal/web"
 )
@@ -167,4 +169,24 @@ func (h *Handler) usage(c *gin.Context) {
 		return
 	}
 	web.Respond(c, rows, "")
+}
+
+// RegisterPortal binds tenant-specific readers after authentication. The
+// simulator-only submission and pricing paths are never mounted here.
+func RegisterPortal(g *gin.RouterGroup, orders func(identity.Principal) *order.Service) {
+	bind := func(fn func(*Handler, *gin.Context)) gin.HandlerFunc {
+		return func(c *gin.Context) { fn(New(orders(middleware.Current(c))), c) }
+	}
+	g.GET("/tasks", bind((*Handler).tasks))
+	g.GET("/tasks/:id", bind((*Handler).tasks))
+	g.GET("/videos/:id", bind((*Handler).tasks))
+	g.GET("/videos/:id/content", bind((*Handler).tasks))
+	g.POST("/tasks/:id/cancel", bind((*Handler).cancel))
+	g.GET("/balance", bind((*Handler).balance))
+	g.GET("/usage", bind((*Handler).usage))
+	for _, path := range []string{"/videos", "/images/generations", "/quotes"} {
+		g.POST(path, func(c *gin.Context) {
+			web.Fail(c, 403, "generation_disabled", "暂未开放生成，不会提交任务或扣费")
+		})
+	}
 }

@@ -13,7 +13,7 @@ defineProps<{asset:Asset; thumb?:boolean}>()
   </div>
 </template>
 <style scoped>
-.sound{display:grid;place-items:center;background:#19294c;color:#98b2fe}
+.sound{display:grid;place-items:center;background:var(--control);color:var(--blue)}
 .sound svg{width:54%;height:54%;stroke-width:1.4}
 audio{width:90%;max-width:360px}
 </style>

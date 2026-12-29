@@ -154,7 +154,11 @@ func TestLabDownloadBoundary(t *testing.T) {
 	}
 	content := ports.Origin() + "/v1/videos/" + task + "/content"
 	metadata := ports.Origin() + "/v1/files/" + file
-	call(legacy, "GET", content, "", 302)
+	// Retired raw cookies cannot authorize even a single-tenant receiver.
+	if call(legacy, "GET", content, "", 401).Header().Get("Location") != "" {
+		t.Fatal("a legacy cookie issued a signed link")
+	}
+	call(legacy, "GET", content, "alice", 302)
 	call(customer, "GET", content, "", 401)
 	call(gateway, "GET", metadata, "", 401)
 	call(gateway, "GET", metadata, "alice", 200)

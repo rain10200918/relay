@@ -3,6 +3,7 @@ package admin
 import (
 	"github.com/gin-gonic/gin"
 	"relay/internal/domain/billing"
+	"relay/internal/service/availability"
 	"relay/internal/service/control"
 	"relay/internal/web"
 )
@@ -13,7 +14,8 @@ type Handler struct {
 }
 
 func New(s *control.Service) *Handler { return &Handler{svc: s} }
-func (h *Handler) Register(g *gin.RouterGroup) {
+func (h *Handler) Register(g *gin.RouterGroup, feeds availability.Source) {
+	registerAvailability(g, feeds)
 	g.GET("/overview", h.overview)
 	g.POST("/quote", h.preview)
 	g.POST("/channel", h.channel)
