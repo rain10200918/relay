@@ -1,0 +1,2037 @@
+{
+  "experiment": {
+    "mode": "local_simulators",
+    "tenants": 8,
+    "policies": 3,
+    "replicas_per_service": 2,
+    "submit_window_s": 72,
+    "first_wave_orders": 32,
+    "follow_up_orders": 8,
+    "every_s": 6,
+    "paired_http_posts": true,
+    "station_keys": {
+      "STC-01": 2,
+      "POK-02": 1
+    },
+    "same_workload": true,
+    "models": {
+      "seedance-2.6": 43,
+      "seedance-2.5": 43,
+      "happywan": 42
+    },
+    "injections": {
+      "[stc-reject]": 12,
+      "normal": 94,
+      "[stc-reject][pok-reject]": 2,
+      "[pok-reject]": 12,
+      "[fail]": 4,
+      "[429]": 4
+    },
+    "sales_unit_mu_per_s": 500000,
+    "generated_media": "fixed MP4 fixture",
+    "rate_definition": "Delivered successes per 60 seconds from start through final terminal task",
+    "latency_definition": "DB created_at through terminal_at, successful orders only"
+  },
+  "totals": {
+    "http_posts": 768,
+    "orders": 384,
+    "delivered": 366,
+    "failed": 18,
+    "charged_mu": 4051500000,
+    "released_mu": 195000000,
+    "purchase_mu": 1208681800,
+    "gross_margin_mu": 2842818200,
+    "duplicate_captures": 0,
+    "duplicate_acceptances": 0,
+    "pending": 0,
+    "deadlocks": 0,
+    "drift_mu": 0,
+    "switched": {
+      "STC-01->POK-02": 12,
+      "POK-02->STC-01": 24
+    },
+    "open_cases": {
+      "poll_refunded": 8
+    },
+    "both_directions_covered": true
+  },
+  "strategies": {
+    "cost": {
+      "profile": "fusedcost",
+      "strategy": "cost",
+      "orders": 128,
+      "delivered": 122,
+      "failed": 6,
+      "simulated_generation_failures": 4,
+      "double_rejections": 2,
+      "duplicate_captures": 0,
+      "duplicate_acceptances": 0,
+      "pending": 0,
+      "deadlocks": 0,
+      "drift_mu": 0,
+      "customer_held_mu": 0,
+      "supplier_held_mu": 0,
+      "open_cases": {
+        "poll_refunded": 2
+      },
+      "seconds": 136.333,
+      "delivered_per_minute": 53.692,
+      "submission_window_s": 72,
+      "delivered_in_window": 68,
+      "window_per_minute": 56.667,
+      "first_dispatch": {
+        "STC-01": 58,
+        "POK-02": 70
+      },
+      "sent": {
+        "STC-01": 65,
+        "POK-02": 76
+      },
+      "accepted": 126,
+      "candidates": {
+        "checked": 291,
+        "two_providers": 32,
+        "above_min_cost": 0
+      },
+      "workers": {
+        "worker1": 70,
+        "worker2": 71
+      },
+      "polls": 247,
+      "polls_per_accepted": 1.96,
+      "limited": 4,
+      "min_retry_s": 5.129,
+      "switched": {
+        "STC-01->POK-02": 4,
+        "POK-02->STC-01": 7
+      },
+      "switch_delay_s": {
+        "n": 11,
+        "mean": 21.284,
+        "p50": 22.123,
+        "p95": 42.528,
+        "p99": 42.528,
+        "max": 42.528
+      },
+      "readback_pairs": 16,
+      "authorized_mu": 1415500000,
+      "charged_mu": 1350500000,
+      "released_mu": 65000000,
+      "purchase_mu": 398213600,
+      "gross_margin_mu": 952286400,
+      "per_delivery_mu": 3264045.9,
+      "per_provider": {
+        "POK-02": {
+          "orders": 67,
+          "delivered": 65,
+          "charged_mu": 755000000,
+          "purchase_mu": 364800000,
+          "polls": 70,
+          "wait_s": {
+            "n": 65,
+            "mean": 8.358,
+            "p50": 4.967,
+            "p95": 30.472,
+            "p99": 38.286,
+            "max": 38.286
+          },
+          "accepted_wait_s": {
+            "n": 65,
+            "mean": 8.502,
+            "p50": 4.967,
+            "p95": 30.472,
+            "p99": 42.46,
+            "max": 42.46
+          },
+          "delivery_s": {
+            "n": 65,
+            "mean": 23.714,
+            "p50": 20.693,
+            "p95": 45.227,
+            "p99": 56.486,
+            "max": 56.486
+          },
+          "transfer_s": {
+            "n": 65,
+            "mean": 2.426,
+            "p50": 1.952,
+            "p95": 6.185,
+            "p99": 7.24,
+            "max": 7.24
+          }
+        },
+        "STC-01": {
+          "orders": 59,
+          "delivered": 57,
+          "charged_mu": 595500000,
+          "purchase_mu": 33413600,
+          "polls": 177,
+          "wait_s": {
+            "n": 57,
+            "mean": 9.06,
+            "p50": 3.702,
+            "p95": 31.572,
+            "p99": 41.131,
+            "max": 41.131
+          },
+          "accepted_wait_s": {
+            "n": 57,
+            "mean": 13.017,
+            "p50": 4.073,
+            "p95": 42.491,
+            "p99": 52.946,
+            "max": 52.946
+          },
+          "delivery_s": {
+            "n": 57,
+            "mean": 58.749,
+            "p50": 50.048,
+            "p95": 87.635,
+            "p99": 95.849,
+            "max": 95.849
+          },
+          "transfer_s": {
+            "n": 57,
+            "mean": 3.049,
+            "p50": 2.719,
+            "p95": 7.253,
+            "p99": 7.407,
+            "max": 7.407
+          }
+        }
+      },
+      "per_model": {
+        "happywan": {
+          "orders": 42,
+          "delivered": 38,
+          "charged_mu": 425000000,
+          "purchase_mu": 121700000,
+          "polls": 76,
+          "wait_s": {
+            "n": 38,
+            "mean": 7.996,
+            "p50": 3.508,
+            "p95": 31.572,
+            "p99": 32.657,
+            "max": 32.657
+          },
+          "accepted_wait_s": {
+            "n": 38,
+            "mean": 8.753,
+            "p50": 3.579,
+            "p95": 31.572,
+            "p99": 32.657,
+            "max": 32.657
+          },
+          "delivery_s": {
+            "n": 38,
+            "mean": 37.629,
+            "p50": 27.65,
+            "p95": 75.96,
+            "p99": 76.025,
+            "max": 76.025
+          },
+          "transfer_s": {
+            "n": 38,
+            "mean": 2.827,
+            "p50": 2.395,
+            "p95": 7.249,
+            "p99": 7.253,
+            "max": 7.253
+          }
+        },
+        "seedance-2.5": {
+          "orders": 43,
+          "delivered": 43,
+          "charged_mu": 460500000,
+          "purchase_mu": 128763600,
+          "polls": 90,
+          "wait_s": {
+            "n": 43,
+            "mean": 9.521,
+            "p50": 4.121,
+            "p95": 30.472,
+            "p99": 41.131,
+            "max": 41.131
+          },
+          "accepted_wait_s": {
+            "n": 43,
+            "mean": 12.289,
+            "p50": 5.649,
+            "p95": 41.131,
+            "p99": 52.946,
+            "max": 52.946
+          },
+          "delivery_s": {
+            "n": 43,
+            "mean": 43.518,
+            "p50": 45.384,
+            "p95": 84.279,
+            "p99": 95.849,
+            "max": 95.849
+          },
+          "transfer_s": {
+            "n": 43,
+            "mean": 2.77,
+            "p50": 2.526,
+            "p95": 7.24,
+            "p99": 7.407,
+            "max": 7.407
+          }
+        },
+        "seedance-2.6": {
+          "orders": 43,
+          "delivered": 41,
+          "charged_mu": 465000000,
+          "purchase_mu": 147750000,
+          "polls": 81,
+          "wait_s": {
+            "n": 41,
+            "mean": 8.45,
+            "p50": 4.192,
+            "p95": 30.274,
+            "p99": 38.286,
+            "max": 38.286
+          },
+          "accepted_wait_s": {
+            "n": 41,
+            "mean": 10.575,
+            "p50": 5.425,
+            "p95": 39.564,
+            "p99": 46.788,
+            "max": 46.788
+          },
+          "delivery_s": {
+            "n": 41,
+            "mean": 38.754,
+            "p50": 40.811,
+            "p95": 73.258,
+            "p99": 95.782,
+            "max": 95.782
+          },
+          "transfer_s": {
+            "n": 41,
+            "mean": 2.56,
+            "p50": 2.314,
+            "p95": 6.291,
+            "p99": 6.438,
+            "max": 6.438
+          }
+        }
+      },
+      "per_tenant": {
+        "T01": {
+          "orders": 16,
+          "delivered": 16,
+          "charged_mu": 180000000,
+          "purchase_mu": 49138000,
+          "polls": 32,
+          "wait_s": {
+            "n": 16,
+            "mean": 7.875,
+            "p50": 3.419,
+            "p95": 31.572,
+            "p99": 31.572,
+            "max": 31.572
+          },
+          "accepted_wait_s": {
+            "n": 16,
+            "mean": 12.17,
+            "p50": 4.049,
+            "p95": 42.491,
+            "p99": 42.491,
+            "max": 42.491
+          },
+          "delivery_s": {
+            "n": 16,
+            "mean": 42.868,
+            "p50": 40.895,
+            "p95": 85.797,
+            "p99": 85.797,
+            "max": 85.797
+          },
+          "transfer_s": {
+            "n": 16,
+            "mean": 2.916,
+            "p50": 2.763,
+            "p95": 6.063,
+            "p99": 6.063,
+            "max": 6.063
+          }
+        },
+        "T02": {
+          "orders": 16,
+          "delivered": 15,
+          "charged_mu": 158500000,
+          "purchase_mu": 38776200,
+          "polls": 35,
+          "wait_s": {
+            "n": 15,
+            "mean": 6.552,
+            "p50": 4.573,
+            "p95": 27.86,
+            "p99": 27.86,
+            "max": 27.86
+          },
+          "accepted_wait_s": {
+            "n": 15,
+            "mean": 6.552,
+            "p50": 4.573,
+            "p95": 27.86,
+            "p99": 27.86,
+            "max": 27.86
+          },
+          "delivery_s": {
+            "n": 15,
+            "mean": 40.586,
+            "p50": 46.205,
+            "p95": 76.1,
+            "p99": 76.1,
+            "max": 76.1
+          },
+          "transfer_s": {
+            "n": 15,
+            "mean": 2.974,
+            "p50": 2.429,
+            "p95": 6.458,
+            "p99": 6.458,
+            "max": 6.458
+          }
+        },
+        "T03": {
+          "orders": 16,
+          "delivered": 15,
+          "charged_mu": 167500000,
+          "purchase_mu": 63269000,
+          "polls": 24,
+          "wait_s": {
+            "n": 15,
+            "mean": 5.978,
+            "p50": 4.098,
+            "p95": 15.987,
+            "p99": 15.987,
+            "max": 15.987
+          },
+          "accepted_wait_s": {
+            "n": 15,
+            "mean": 5.978,
+            "p50": 4.098,
+            "p95": 15.987,
+            "p99": 15.987,
+            "max": 15.987
+          },
+          "delivery_s": {
+            "n": 15,
+            "mean": 29.838,
+            "p50": 25.844,
+            "p95": 49.742,
+            "p99": 49.742,
+            "max": 49.742
+          },
+          "transfer_s": {
+            "n": 15,
+            "mean": 2.775,
+            "p50": 2.589,
+            "p95": 6.438,
+            "p99": 6.438,
+            "max": 6.438
+          }
+        },
+        "T04": {
+          "orders": 16,
+          "delivered": 13,
+          "charged_mu": 145500000,
+          "purchase_mu": 42717600,
+          "polls": 29,
+          "wait_s": {
+            "n": 13,
+            "mean": 13.435,
+            "p50": 8.059,
+            "p95": 41.131,
+            "p99": 41.131,
+            "max": 41.131
+          },
+          "accepted_wait_s": {
+            "n": 13,
+            "mean": 13.435,
+            "p50": 8.059,
+            "p95": 41.131,
+            "p99": 41.131,
+            "max": 41.131
+          },
+          "delivery_s": {
+            "n": 13,
+            "mean": 42.03,
+            "p50": 45.835,
+            "p95": 84.279,
+            "p99": 84.279,
+            "max": 84.279
+          },
+          "transfer_s": {
+            "n": 13,
+            "mean": 2.022,
+            "p50": 1.594,
+            "p95": 5.872,
+            "p99": 5.872,
+            "max": 5.872
+          }
+        },
+        "T05": {
+          "orders": 16,
+          "delivered": 16,
+          "charged_mu": 173000000,
+          "purchase_mu": 30516600,
+          "polls": 40,
+          "wait_s": {
+            "n": 16,
+            "mean": 8.795,
+            "p50": 3.896,
+            "p95": 28.006,
+            "p99": 28.006,
+            "max": 28.006
+          },
+          "accepted_wait_s": {
+            "n": 16,
+            "mean": 13.796,
+            "p50": 10.695,
+            "p95": 39.564,
+            "p99": 39.564,
+            "max": 39.564
+          },
+          "delivery_s": {
+            "n": 16,
+            "mean": 51.183,
+            "p50": 49.008,
+            "p95": 87.635,
+            "p99": 87.635,
+            "max": 87.635
+          },
+          "transfer_s": {
+            "n": 16,
+            "mean": 2.754,
+            "p50": 1.884,
+            "p95": 7.339,
+            "p99": 7.339,
+            "max": 7.339
+          }
+        },
+        "T06": {
+          "orders": 16,
+          "delivered": 15,
+          "charged_mu": 170000000,
+          "purchase_mu": 63763000,
+          "polls": 26,
+          "wait_s": {
+            "n": 15,
+            "mean": 3.734,
+            "p50": 3.449,
+            "p95": 11.043,
+            "p99": 11.043,
+            "max": 11.043
+          },
+          "accepted_wait_s": {
+            "n": 15,
+            "mean": 3.734,
+            "p50": 3.449,
+            "p95": 11.043,
+            "p99": 11.043,
+            "max": 11.043
+          },
+          "delivery_s": {
+            "n": 15,
+            "mean": 27.087,
+            "p50": 20.572,
+            "p95": 50.048,
+            "p99": 50.048,
+            "max": 50.048
+          },
+          "transfer_s": {
+            "n": 15,
+            "mean": 2.764,
+            "p50": 2.412,
+            "p95": 6.42,
+            "p99": 6.42,
+            "max": 6.42
+          }
+        },
+        "T07": {
+          "orders": 16,
+          "delivered": 16,
+          "charged_mu": 176000000,
+          "purchase_mu": 60409200,
+          "polls": 29,
+          "wait_s": {
+            "n": 16,
+            "mean": 5.119,
+            "p50": 3.482,
+            "p95": 17.402,
+            "p99": 17.402,
+            "max": 17.402
+          },
+          "accepted_wait_s": {
+            "n": 16,
+            "mean": 5.119,
+            "p50": 3.482,
+            "p95": 17.402,
+            "p99": 17.402,
+            "max": 17.402
+          },
+          "delivery_s": {
+            "n": 16,
+            "mean": 32.619,
+            "p50": 22.425,
+            "p95": 67.604,
+            "p99": 67.604,
+            "max": 67.604
+          },
+          "transfer_s": {
+            "n": 16,
+            "mean": 3.253,
+            "p50": 2.526,
+            "p95": 7.407,
+            "p99": 7.407,
+            "max": 7.407
+          }
+        },
+        "T08": {
+          "orders": 16,
+          "delivered": 16,
+          "charged_mu": 180000000,
+          "purchase_mu": 49624000,
+          "polls": 32,
+          "wait_s": {
+            "n": 16,
+            "mean": 18.279,
+            "p50": 19.134,
+            "p95": 38.286,
+            "p99": 38.286,
+            "max": 38.286
+          },
+          "accepted_wait_s": {
+            "n": 16,
+            "mean": 23.664,
+            "p50": 25.456,
+            "p95": 52.946,
+            "p99": 52.946,
+            "max": 52.946
+          },
+          "delivery_s": {
+            "n": 16,
+            "mean": 53.395,
+            "p50": 46.594,
+            "p95": 95.849,
+            "p99": 95.849,
+            "max": 95.849
+          },
+          "transfer_s": {
+            "n": 16,
+            "mean": 2.172,
+            "p50": 1.605,
+            "p95": 7.24,
+            "p99": 7.24,
+            "max": 7.24
+          }
+        }
+      },
+      "wait_s": {
+        "n": 122,
+        "mean": 8.686,
+        "p50": 4.049,
+        "p95": 30.472,
+        "p99": 38.286,
+        "max": 41.131
+      },
+      "accepted_wait_s": {
+        "n": 122,
+        "mean": 10.611,
+        "p50": 4.523,
+        "p95": 35.265,
+        "p99": 46.788,
+        "max": 52.946
+      },
+      "delivery_s": {
+        "n": 122,
+        "mean": 40.083,
+        "p50": 40.895,
+        "p95": 76.1,
+        "p99": 95.782,
+        "max": 95.849
+      },
+      "transfer_s": {
+        "n": 122,
+        "mean": 2.717,
+        "p50": 2.395,
+        "p95": 6.458,
+        "p99": 7.339,
+        "max": 7.407
+      },
+      "start": "2026-12-24 09:41:00.912125+08",
+      "peak_outstanding": 64,
+      "worker_redis_timeout_lines": {
+        "dispatch": 5,
+        "poll": 5
+      },
+      "http_posts": 256,
+      "wrong_tenant_rejected": 8,
+      "conflicting_replays_rejected": 8,
+      "submit_latency_ms": {
+        "n": 256,
+        "mean": 485.059,
+        "p50": 274.997,
+        "p95": 1206.453,
+        "p99": 1279.831,
+        "max": 1283.525
+      },
+      "drain_s": 64.333,
+      "max_delivered_60s": 93,
+      "accepted_by_site": {
+        "POK-02": 67,
+        "STC-01": 59
+      },
+      "delivered_by_site": {
+        "POK-02": 65,
+        "STC-01": 57
+      },
+      "active_rejections_by_site": {
+        "STC-01": 4,
+        "POK-02": 7
+      },
+      "busy_slots": {
+        "stc-key": 12,
+        "stc-scope": 24,
+        "pok-02-key": 12,
+        "pok-02-scope": 12,
+        "stc-second-key": 12
+      },
+      "min_tenant_deliveries": 13,
+      "max_tenant_deliveries": 16,
+      "mean_per_tenant_wait_s": 8.721,
+      "wait_all_s": {
+        "n": 128,
+        "mean": 8.563,
+        "p50": 4.013,
+        "p95": 30.472,
+        "p99": 38.286,
+        "max": 41.131
+      }
+    },
+    "speed": {
+      "profile": "fusedspeed",
+      "strategy": "speed",
+      "orders": 128,
+      "delivered": 122,
+      "failed": 6,
+      "simulated_generation_failures": 4,
+      "double_rejections": 2,
+      "duplicate_captures": 0,
+      "duplicate_acceptances": 0,
+      "pending": 0,
+      "deadlocks": 0,
+      "drift_mu": 0,
+      "customer_held_mu": 0,
+      "supplier_held_mu": 0,
+      "open_cases": {
+        "poll_refunded": 3
+      },
+      "seconds": 135.782,
+      "delivered_per_minute": 53.91,
+      "submission_window_s": 72,
+      "delivered_in_window": 74,
+      "window_per_minute": 61.667,
+      "first_dispatch": {
+        "STC-01": 52,
+        "POK-02": 76
+      },
+      "sent": {
+        "STC-01": 60,
+        "POK-02": 81
+      },
+      "accepted": 126,
+      "candidates": {
+        "checked": 316,
+        "two_providers": 39,
+        "above_min_cost": 15
+      },
+      "workers": {
+        "worker1": 72,
+        "worker2": 69
+      },
+      "polls": 235,
+      "polls_per_accepted": 1.865,
+      "limited": 4,
+      "min_retry_s": 5.401,
+      "switched": {
+        "STC-01->POK-02": 3,
+        "POK-02->STC-01": 8
+      },
+      "switch_delay_s": {
+        "n": 11,
+        "mean": 9.169,
+        "p50": 4.904,
+        "p95": 33.035,
+        "p99": 33.035,
+        "max": 33.035
+      },
+      "readback_pairs": 16,
+      "authorized_mu": 1415500000,
+      "charged_mu": 1350500000,
+      "released_mu": 65000000,
+      "purchase_mu": 408913600,
+      "gross_margin_mu": 941586400,
+      "per_delivery_mu": 3351750.82,
+      "per_provider": {
+        "POK-02": {
+          "orders": 71,
+          "delivered": 68,
+          "charged_mu": 767500000,
+          "purchase_mu": 378600000,
+          "polls": 74,
+          "wait_s": {
+            "n": 68,
+            "mean": 6.367,
+            "p50": 4.627,
+            "p95": 17.35,
+            "p99": 24.456,
+            "max": 24.456
+          },
+          "accepted_wait_s": {
+            "n": 68,
+            "mean": 6.426,
+            "p50": 4.627,
+            "p95": 17.35,
+            "p99": 24.456,
+            "max": 24.456
+          },
+          "delivery_s": {
+            "n": 68,
+            "mean": 20.927,
+            "p50": 19.484,
+            "p95": 31.335,
+            "p99": 37.5,
+            "max": 37.5
+          },
+          "transfer_s": {
+            "n": 68,
+            "mean": 1.754,
+            "p50": 1.584,
+            "p95": 5.327,
+            "p99": 8.092,
+            "max": 8.092
+          }
+        },
+        "STC-01": {
+          "orders": 55,
+          "delivered": 54,
+          "charged_mu": 583000000,
+          "purchase_mu": 30313600,
+          "polls": 161,
+          "wait_s": {
+            "n": 54,
+            "mean": 7.395,
+            "p50": 3.291,
+            "p95": 26.624,
+            "p99": 42.429,
+            "max": 42.429
+          },
+          "accepted_wait_s": {
+            "n": 54,
+            "mean": 9.202,
+            "p50": 3.352,
+            "p95": 29.553,
+            "p99": 42.429,
+            "max": 42.429
+          },
+          "delivery_s": {
+            "n": 54,
+            "mean": 53.414,
+            "p50": 49.125,
+            "p95": 74.159,
+            "p99": 85.544,
+            "max": 85.544
+          },
+          "transfer_s": {
+            "n": 54,
+            "mean": 2.183,
+            "p50": 1.849,
+            "p95": 5.034,
+            "p99": 5.506,
+            "max": 5.506
+          }
+        }
+      },
+      "per_model": {
+        "happywan": {
+          "orders": 42,
+          "delivered": 38,
+          "charged_mu": 425000000,
+          "purchase_mu": 121900000,
+          "polls": 76,
+          "wait_s": {
+            "n": 38,
+            "mean": 7.408,
+            "p50": 4.486,
+            "p95": 24.233,
+            "p99": 24.456,
+            "max": 24.456
+          },
+          "accepted_wait_s": {
+            "n": 38,
+            "mean": 8.421,
+            "p50": 5.056,
+            "p95": 24.456,
+            "p99": 24.679,
+            "max": 24.679
+          },
+          "delivery_s": {
+            "n": 38,
+            "mean": 36.469,
+            "p50": 25.636,
+            "p95": 67.556,
+            "p99": 70.08,
+            "max": 70.08
+          },
+          "transfer_s": {
+            "n": 38,
+            "mean": 1.94,
+            "p50": 1.565,
+            "p95": 5.506,
+            "p99": 8.092,
+            "max": 8.092
+          }
+        },
+        "seedance-2.5": {
+          "orders": 43,
+          "delivered": 43,
+          "charged_mu": 460500000,
+          "purchase_mu": 155613600,
+          "polls": 76,
+          "wait_s": {
+            "n": 43,
+            "mean": 7.164,
+            "p50": 3.629,
+            "p95": 19.978,
+            "p99": 42.429,
+            "max": 42.429
+          },
+          "accepted_wait_s": {
+            "n": 43,
+            "mean": 7.949,
+            "p50": 3.629,
+            "p95": 26.624,
+            "p99": 42.429,
+            "max": 42.429
+          },
+          "delivery_s": {
+            "n": 43,
+            "mean": 33.762,
+            "p50": 26.256,
+            "p95": 74.159,
+            "p99": 85.544,
+            "max": 85.544
+          },
+          "transfer_s": {
+            "n": 43,
+            "mean": 2.035,
+            "p50": 1.61,
+            "p95": 5.327,
+            "p99": 6.16,
+            "max": 6.16
+          }
+        },
+        "seedance-2.6": {
+          "orders": 43,
+          "delivered": 41,
+          "charged_mu": 465000000,
+          "purchase_mu": 131400000,
+          "polls": 83,
+          "wait_s": {
+            "n": 41,
+            "mean": 5.921,
+            "p50": 3.143,
+            "p95": 21.169,
+            "p99": 28.682,
+            "max": 28.682
+          },
+          "accepted_wait_s": {
+            "n": 41,
+            "mean": 6.635,
+            "p50": 3.143,
+            "p95": 21.729,
+            "p99": 29.553,
+            "max": 29.553
+          },
+          "delivery_s": {
+            "n": 41,
+            "mean": 35.848,
+            "p50": 33.719,
+            "p95": 67.073,
+            "p99": 72.461,
+            "max": 72.461
+          },
+          "transfer_s": {
+            "n": 41,
+            "mean": 1.852,
+            "p50": 1.869,
+            "p95": 3.991,
+            "p99": 5.308,
+            "max": 5.308
+          }
+        }
+      },
+      "per_tenant": {
+        "T01": {
+          "orders": 16,
+          "delivered": 16,
+          "charged_mu": 180000000,
+          "purchase_mu": 55028000,
+          "polls": 30,
+          "wait_s": {
+            "n": 16,
+            "mean": 5.721,
+            "p50": 3.788,
+            "p95": 12.113,
+            "p99": 12.113,
+            "max": 12.113
+          },
+          "accepted_wait_s": {
+            "n": 16,
+            "mean": 6.585,
+            "p50": 3.788,
+            "p95": 15.876,
+            "p99": 15.876,
+            "max": 15.876
+          },
+          "delivery_s": {
+            "n": 16,
+            "mean": 34.59,
+            "p50": 25.056,
+            "p95": 59.326,
+            "p99": 59.326,
+            "max": 59.326
+          },
+          "transfer_s": {
+            "n": 16,
+            "mean": 1.89,
+            "p50": 1.896,
+            "p95": 3.74,
+            "p99": 3.74,
+            "max": 3.74
+          }
+        },
+        "T02": {
+          "orders": 16,
+          "delivered": 15,
+          "charged_mu": 158500000,
+          "purchase_mu": 32932200,
+          "polls": 37,
+          "wait_s": {
+            "n": 15,
+            "mean": 8.296,
+            "p50": 4.38,
+            "p95": 26.624,
+            "p99": 26.624,
+            "max": 26.624
+          },
+          "accepted_wait_s": {
+            "n": 15,
+            "mean": 8.296,
+            "p50": 4.38,
+            "p95": 26.624,
+            "p99": 26.624,
+            "max": 26.624
+          },
+          "delivery_s": {
+            "n": 15,
+            "mean": 44.123,
+            "p50": 45.774,
+            "p95": 74.159,
+            "p99": 74.159,
+            "max": 74.159
+          },
+          "transfer_s": {
+            "n": 15,
+            "mean": 2.417,
+            "p50": 1.65,
+            "p95": 5.034,
+            "p99": 5.034,
+            "max": 5.034
+          }
+        },
+        "T03": {
+          "orders": 16,
+          "delivered": 15,
+          "charged_mu": 167500000,
+          "purchase_mu": 63863000,
+          "polls": 22,
+          "wait_s": {
+            "n": 15,
+            "mean": 4.615,
+            "p50": 2.78,
+            "p95": 16.381,
+            "p99": 16.381,
+            "max": 16.381
+          },
+          "accepted_wait_s": {
+            "n": 15,
+            "mean": 4.615,
+            "p50": 2.78,
+            "p95": 16.381,
+            "p99": 16.381,
+            "max": 16.381
+          },
+          "delivery_s": {
+            "n": 15,
+            "mean": 25.608,
+            "p50": 19.029,
+            "p95": 59.362,
+            "p99": 59.362,
+            "max": 59.362
+          },
+          "transfer_s": {
+            "n": 15,
+            "mean": 1.743,
+            "p50": 1.638,
+            "p95": 5.327,
+            "p99": 5.327,
+            "max": 5.327
+          }
+        },
+        "T04": {
+          "orders": 16,
+          "delivered": 13,
+          "charged_mu": 145500000,
+          "purchase_mu": 42475600,
+          "polls": 26,
+          "wait_s": {
+            "n": 13,
+            "mean": 10.449,
+            "p50": 3.629,
+            "p95": 42.429,
+            "p99": 42.429,
+            "max": 42.429
+          },
+          "accepted_wait_s": {
+            "n": 13,
+            "mean": 10.449,
+            "p50": 3.629,
+            "p95": 42.429,
+            "p99": 42.429,
+            "max": 42.429
+          },
+          "delivery_s": {
+            "n": 13,
+            "mean": 37.34,
+            "p50": 36.709,
+            "p95": 85.544,
+            "p99": 85.544,
+            "max": 85.544
+          },
+          "transfer_s": {
+            "n": 13,
+            "mean": 1.256,
+            "p50": 0.863,
+            "p95": 2.559,
+            "p99": 2.559,
+            "max": 2.559
+          }
+        },
+        "T05": {
+          "orders": 16,
+          "delivered": 16,
+          "charged_mu": 173000000,
+          "purchase_mu": 43796600,
+          "polls": 35,
+          "wait_s": {
+            "n": 16,
+            "mean": 7.358,
+            "p50": 3.107,
+            "p95": 28.682,
+            "p99": 28.682,
+            "max": 28.682
+          },
+          "accepted_wait_s": {
+            "n": 16,
+            "mean": 10.204,
+            "p50": 5.056,
+            "p95": 37.366,
+            "p99": 37.366,
+            "max": 37.366
+          },
+          "delivery_s": {
+            "n": 16,
+            "mean": 41.907,
+            "p50": 45.142,
+            "p95": 81.698,
+            "p99": 81.698,
+            "max": 81.698
+          },
+          "transfer_s": {
+            "n": 16,
+            "mean": 1.787,
+            "p50": 1.096,
+            "p95": 5.506,
+            "p99": 5.506,
+            "max": 5.506
+          }
+        },
+        "T06": {
+          "orders": 16,
+          "delivered": 15,
+          "charged_mu": 170000000,
+          "purchase_mu": 73075000,
+          "polls": 22,
+          "wait_s": {
+            "n": 15,
+            "mean": 4.85,
+            "p50": 3.121,
+            "p95": 15.325,
+            "p99": 15.325,
+            "max": 15.325
+          },
+          "accepted_wait_s": {
+            "n": 15,
+            "mean": 5.024,
+            "p50": 3.396,
+            "p95": 15.325,
+            "p99": 15.325,
+            "max": 15.325
+          },
+          "delivery_s": {
+            "n": 15,
+            "mean": 24.452,
+            "p50": 19.648,
+            "p95": 49.396,
+            "p99": 49.396,
+            "max": 49.396
+          },
+          "transfer_s": {
+            "n": 15,
+            "mean": 2.936,
+            "p50": 2.39,
+            "p95": 8.092,
+            "p99": 8.092,
+            "max": 8.092
+          }
+        },
+        "T07": {
+          "orders": 16,
+          "delivered": 16,
+          "charged_mu": 176000000,
+          "purchase_mu": 54709200,
+          "polls": 30,
+          "wait_s": {
+            "n": 16,
+            "mean": 4.922,
+            "p50": 3.188,
+            "p95": 17.35,
+            "p99": 17.35,
+            "max": 17.35
+          },
+          "accepted_wait_s": {
+            "n": 16,
+            "mean": 4.922,
+            "p50": 3.188,
+            "p95": 17.35,
+            "p99": 17.35,
+            "max": 17.35
+          },
+          "delivery_s": {
+            "n": 16,
+            "mean": 32.082,
+            "p50": 25.449,
+            "p95": 49.568,
+            "p99": 49.568,
+            "max": 49.568
+          },
+          "transfer_s": {
+            "n": 16,
+            "mean": 1.698,
+            "p50": 1.606,
+            "p95": 3.115,
+            "p99": 3.115,
+            "max": 3.115
+          }
+        },
+        "T08": {
+          "orders": 16,
+          "delivered": 16,
+          "charged_mu": 180000000,
+          "purchase_mu": 43034000,
+          "polls": 33,
+          "wait_s": {
+            "n": 16,
+            "mean": 8.879,
+            "p50": 6.916,
+            "p95": 22.911,
+            "p99": 22.911,
+            "max": 22.911
+          },
+          "accepted_wait_s": {
+            "n": 16,
+            "mean": 11.353,
+            "p50": 9.081,
+            "p95": 29.553,
+            "p99": 29.553,
+            "max": 29.553
+          },
+          "delivery_s": {
+            "n": 16,
+            "mean": 41.998,
+            "p50": 33.719,
+            "p95": 72.461,
+            "p99": 72.461,
+            "max": 72.461
+          },
+          "transfer_s": {
+            "n": 16,
+            "mean": 1.775,
+            "p50": 0.768,
+            "p95": 5.308,
+            "p99": 5.308,
+            "max": 5.308
+          }
+        }
+      },
+      "wait_s": {
+        "n": 122,
+        "mean": 6.822,
+        "p50": 3.436,
+        "p95": 21.729,
+        "p99": 28.682,
+        "max": 42.429
+      },
+      "accepted_wait_s": {
+        "n": 122,
+        "mean": 7.655,
+        "p50": 3.657,
+        "p95": 24.456,
+        "p99": 37.366,
+        "max": 42.429
+      },
+      "delivery_s": {
+        "n": 122,
+        "mean": 35.306,
+        "p50": 27.647,
+        "p95": 67.556,
+        "p99": 81.698,
+        "max": 85.544
+      },
+      "transfer_s": {
+        "n": 122,
+        "mean": 1.944,
+        "p50": 1.638,
+        "p95": 5.034,
+        "p99": 6.16,
+        "max": 8.092
+      },
+      "start": "2026-12-24 09:41:01.16274+08",
+      "peak_outstanding": 57,
+      "worker_redis_timeout_lines": {
+        "poll": 14,
+        "dispatch": 15
+      },
+      "http_posts": 256,
+      "wrong_tenant_rejected": 8,
+      "conflicting_replays_rejected": 8,
+      "submit_latency_ms": {
+        "n": 256,
+        "mean": 546.492,
+        "p50": 201.781,
+        "p95": 1441.904,
+        "p99": 1582.264,
+        "max": 1614.231
+      },
+      "drain_s": 63.782,
+      "max_delivered_60s": 85,
+      "accepted_by_site": {
+        "POK-02": 71,
+        "STC-01": 55
+      },
+      "delivered_by_site": {
+        "POK-02": 68,
+        "STC-01": 54
+      },
+      "active_rejections_by_site": {
+        "STC-01": 3,
+        "POK-02": 8
+      },
+      "busy_slots": {
+        "stc-key": 12,
+        "stc-scope": 24,
+        "pok-02-key": 12,
+        "pok-02-scope": 12,
+        "stc-second-key": 12
+      },
+      "min_tenant_deliveries": 13,
+      "max_tenant_deliveries": 16,
+      "mean_per_tenant_wait_s": 6.886,
+      "wait_all_s": {
+        "n": 128,
+        "mean": 6.758,
+        "p50": 3.436,
+        "p95": 21.729,
+        "p99": 28.682,
+        "max": 42.429
+      }
+    },
+    "balanced": {
+      "profile": "fusedbalanced",
+      "strategy": "balanced",
+      "orders": 128,
+      "delivered": 122,
+      "failed": 6,
+      "simulated_generation_failures": 4,
+      "double_rejections": 2,
+      "duplicate_captures": 0,
+      "duplicate_acceptances": 0,
+      "pending": 0,
+      "deadlocks": 0,
+      "drift_mu": 0,
+      "customer_held_mu": 0,
+      "supplier_held_mu": 0,
+      "open_cases": {
+        "poll_refunded": 3
+      },
+      "seconds": 136.044,
+      "delivered_per_minute": 53.806,
+      "submission_window_s": 72,
+      "delivered_in_window": 71,
+      "window_per_minute": 59.167,
+      "first_dispatch": {
+        "STC-01": 54,
+        "POK-02": 74
+      },
+      "sent": {
+        "STC-01": 64,
+        "POK-02": 80
+      },
+      "accepted": 126,
+      "candidates": {
+        "checked": 300,
+        "two_providers": 29,
+        "above_min_cost": 3
+      },
+      "workers": {
+        "worker2": 72,
+        "worker1": 72
+      },
+      "polls": 244,
+      "polls_per_accepted": 1.937,
+      "limited": 4,
+      "min_retry_s": 5.36,
+      "switched": {
+        "STC-01->POK-02": 5,
+        "POK-02->STC-01": 9
+      },
+      "switch_delay_s": {
+        "n": 14,
+        "mean": 17.88,
+        "p50": 6.696,
+        "p95": 40.897,
+        "p99": 40.897,
+        "max": 40.897
+      },
+      "readback_pairs": 16,
+      "authorized_mu": 1415500000,
+      "charged_mu": 1350500000,
+      "released_mu": 65000000,
+      "purchase_mu": 401554600,
+      "gross_margin_mu": 948945400,
+      "per_delivery_mu": 3291431.15,
+      "per_provider": {
+        "POK-02": {
+          "orders": 69,
+          "delivered": 66,
+          "charged_mu": 755000000,
+          "purchase_mu": 368900000,
+          "polls": 73,
+          "wait_s": {
+            "n": 66,
+            "mean": 7.259,
+            "p50": 5.318,
+            "p95": 20.971,
+            "p99": 22.861,
+            "max": 22.861
+          },
+          "accepted_wait_s": {
+            "n": 66,
+            "mean": 7.422,
+            "p50": 5.318,
+            "p95": 20.971,
+            "p99": 22.861,
+            "max": 22.861
+          },
+          "delivery_s": {
+            "n": 66,
+            "mean": 22.292,
+            "p50": 20.238,
+            "p95": 35.753,
+            "p99": 36.793,
+            "max": 36.793
+          },
+          "transfer_s": {
+            "n": 66,
+            "mean": 1.857,
+            "p50": 1.492,
+            "p95": 5.728,
+            "p99": 6.178,
+            "max": 6.178
+          }
+        },
+        "STC-01": {
+          "orders": 57,
+          "delivered": 56,
+          "charged_mu": 595500000,
+          "purchase_mu": 32654600,
+          "polls": 171,
+          "wait_s": {
+            "n": 56,
+            "mean": 8.623,
+            "p50": 3.794,
+            "p95": 28.537,
+            "p99": 30.417,
+            "max": 30.417
+          },
+          "accepted_wait_s": {
+            "n": 56,
+            "mean": 12.92,
+            "p50": 3.887,
+            "p95": 44.727,
+            "p99": 53.227,
+            "max": 53.227
+          },
+          "delivery_s": {
+            "n": 56,
+            "mean": 58.374,
+            "p50": 49.689,
+            "p95": 89.555,
+            "p99": 96.258,
+            "max": 96.258
+          },
+          "transfer_s": {
+            "n": 56,
+            "mean": 2.619,
+            "p50": 2.038,
+            "p95": 6.3,
+            "p99": 6.867,
+            "max": 6.867
+          }
+        }
+      },
+      "per_model": {
+        "happywan": {
+          "orders": 42,
+          "delivered": 38,
+          "charged_mu": 425000000,
+          "purchase_mu": 126900000,
+          "polls": 74,
+          "wait_s": {
+            "n": 38,
+            "mean": 8.047,
+            "p50": 3.94,
+            "p95": 25.409,
+            "p99": 30.299,
+            "max": 30.299
+          },
+          "accepted_wait_s": {
+            "n": 38,
+            "mean": 9.22,
+            "p50": 3.953,
+            "p95": 30.299,
+            "p99": 33.647,
+            "max": 33.647
+          },
+          "delivery_s": {
+            "n": 38,
+            "mean": 37.068,
+            "p50": 29.845,
+            "p95": 73.189,
+            "p99": 81.212,
+            "max": 81.212
+          },
+          "transfer_s": {
+            "n": 38,
+            "mean": 2.403,
+            "p50": 1.986,
+            "p95": 6.178,
+            "p99": 6.3,
+            "max": 6.3
+          }
+        },
+        "seedance-2.5": {
+          "orders": 43,
+          "delivered": 43,
+          "charged_mu": 460500000,
+          "purchase_mu": 137779600,
+          "polls": 86,
+          "wait_s": {
+            "n": 43,
+            "mean": 8.954,
+            "p50": 4.629,
+            "p95": 25.153,
+            "p99": 28.537,
+            "max": 28.537
+          },
+          "accepted_wait_s": {
+            "n": 43,
+            "mean": 10.949,
+            "p50": 4.629,
+            "p95": 35.224,
+            "p99": 53.227,
+            "max": 53.227
+          },
+          "delivery_s": {
+            "n": 43,
+            "mean": 40.01,
+            "p50": 36.555,
+            "p95": 78.45,
+            "p99": 96.258,
+            "max": 96.258
+          },
+          "transfer_s": {
+            "n": 43,
+            "mean": 2.022,
+            "p50": 1.65,
+            "p95": 5.728,
+            "p99": 6.866,
+            "max": 6.866
+          }
+        },
+        "seedance-2.6": {
+          "orders": 43,
+          "delivered": 41,
+          "charged_mu": 465000000,
+          "purchase_mu": 136875000,
+          "polls": 84,
+          "wait_s": {
+            "n": 41,
+            "mean": 6.614,
+            "p50": 3.938,
+            "p95": 22.786,
+            "p99": 30.417,
+            "max": 30.417
+          },
+          "accepted_wait_s": {
+            "n": 41,
+            "mean": 9.566,
+            "p50": 4.449,
+            "p95": 38.254,
+            "p99": 44.892,
+            "max": 44.892
+          },
+          "delivery_s": {
+            "n": 41,
+            "mean": 39.298,
+            "p50": 35.753,
+            "p95": 82.317,
+            "p99": 93.335,
+            "max": 93.335
+          },
+          "transfer_s": {
+            "n": 41,
+            "mean": 2.218,
+            "p50": 1.615,
+            "p95": 6.095,
+            "p99": 6.867,
+            "max": 6.867
+          }
+        }
+      },
+      "per_tenant": {
+        "T01": {
+          "orders": 16,
+          "delivered": 16,
+          "charged_mu": 180000000,
+          "purchase_mu": 40518000,
+          "polls": 36,
+          "wait_s": {
+            "n": 16,
+            "mean": 10.154,
+            "p50": 5.957,
+            "p95": 30.299,
+            "p99": 30.299,
+            "max": 30.299
+          },
+          "accepted_wait_s": {
+            "n": 16,
+            "mean": 15.021,
+            "p50": 5.991,
+            "p95": 44.892,
+            "p99": 44.892,
+            "max": 44.892
+          },
+          "delivery_s": {
+            "n": 16,
+            "mean": 48.912,
+            "p50": 48.385,
+            "p95": 89.555,
+            "p99": 89.555,
+            "max": 89.555
+          },
+          "transfer_s": {
+            "n": 16,
+            "mean": 2.361,
+            "p50": 1.781,
+            "p95": 6.867,
+            "p99": 6.867,
+            "max": 6.867
+          }
+        },
+        "T02": {
+          "orders": 16,
+          "delivered": 15,
+          "charged_mu": 158500000,
+          "purchase_mu": 44251200,
+          "polls": 33,
+          "wait_s": {
+            "n": 15,
+            "mean": 6.539,
+            "p50": 3.713,
+            "p95": 28.298,
+            "p99": 28.298,
+            "max": 28.298
+          },
+          "accepted_wait_s": {
+            "n": 15,
+            "mean": 6.539,
+            "p50": 3.713,
+            "p95": 28.298,
+            "p99": 28.298,
+            "max": 28.298
+          },
+          "delivery_s": {
+            "n": 15,
+            "mean": 38.094,
+            "p50": 44.818,
+            "p95": 74.204,
+            "p99": 74.204,
+            "max": 74.204
+          },
+          "transfer_s": {
+            "n": 15,
+            "mean": 2.473,
+            "p50": 1.731,
+            "p95": 6.866,
+            "p99": 6.866,
+            "max": 6.866
+          }
+        },
+        "T03": {
+          "orders": 16,
+          "delivered": 15,
+          "charged_mu": 167500000,
+          "purchase_mu": 67975000,
+          "polls": 22,
+          "wait_s": {
+            "n": 15,
+            "mean": 7.395,
+            "p50": 4.019,
+            "p95": 22.786,
+            "p99": 22.786,
+            "max": 22.786
+          },
+          "accepted_wait_s": {
+            "n": 15,
+            "mean": 7.395,
+            "p50": 4.019,
+            "p95": 22.786,
+            "p99": 22.786,
+            "max": 22.786
+          },
+          "delivery_s": {
+            "n": 15,
+            "mean": 28.338,
+            "p50": 24.725,
+            "p95": 49.687,
+            "p99": 49.687,
+            "max": 49.687
+          },
+          "transfer_s": {
+            "n": 15,
+            "mean": 1.733,
+            "p50": 1.701,
+            "p95": 6.117,
+            "p99": 6.117,
+            "max": 6.117
+          }
+        },
+        "T04": {
+          "orders": 16,
+          "delivered": 13,
+          "charged_mu": 145500000,
+          "purchase_mu": 47225600,
+          "polls": 25,
+          "wait_s": {
+            "n": 13,
+            "mean": 6.624,
+            "p50": 3.039,
+            "p95": 22.861,
+            "p99": 22.861,
+            "max": 22.861
+          },
+          "accepted_wait_s": {
+            "n": 13,
+            "mean": 6.624,
+            "p50": 3.039,
+            "p95": 22.861,
+            "p99": 22.861,
+            "max": 22.861
+          },
+          "delivery_s": {
+            "n": 13,
+            "mean": 33.116,
+            "p50": 36.555,
+            "p95": 49.689,
+            "p99": 49.689,
+            "max": 49.689
+          },
+          "transfer_s": {
+            "n": 13,
+            "mean": 2.086,
+            "p50": 1.627,
+            "p95": 6.013,
+            "p99": 6.013,
+            "max": 6.013
+          }
+        },
+        "T05": {
+          "orders": 16,
+          "delivered": 16,
+          "charged_mu": 173000000,
+          "purchase_mu": 40276600,
+          "polls": 37,
+          "wait_s": {
+            "n": 16,
+            "mean": 8.654,
+            "p50": 6.357,
+            "p95": 22.183,
+            "p99": 22.183,
+            "max": 22.183
+          },
+          "accepted_wait_s": {
+            "n": 16,
+            "mean": 12.771,
+            "p50": 7.552,
+            "p95": 38.254,
+            "p99": 38.254,
+            "max": 38.254
+          },
+          "delivery_s": {
+            "n": 16,
+            "mean": 45.97,
+            "p50": 46.785,
+            "p95": 82.317,
+            "p99": 82.317,
+            "max": 82.317
+          },
+          "transfer_s": {
+            "n": 16,
+            "mean": 1.504,
+            "p50": 0.84,
+            "p95": 6.3,
+            "p99": 6.3,
+            "max": 6.3
+          }
+        },
+        "T06": {
+          "orders": 16,
+          "delivered": 15,
+          "charged_mu": 170000000,
+          "purchase_mu": 73075000,
+          "polls": 22,
+          "wait_s": {
+            "n": 15,
+            "mean": 5.301,
+            "p50": 3.938,
+            "p95": 15.966,
+            "p99": 15.966,
+            "max": 15.966
+          },
+          "accepted_wait_s": {
+            "n": 15,
+            "mean": 5.367,
+            "p50": 3.938,
+            "p95": 15.966,
+            "p99": 15.966,
+            "max": 15.966
+          },
+          "delivery_s": {
+            "n": 15,
+            "mean": 24.691,
+            "p50": 20.035,
+            "p95": 49.773,
+            "p99": 49.773,
+            "max": 49.773
+          },
+          "transfer_s": {
+            "n": 15,
+            "mean": 2.598,
+            "p50": 2.247,
+            "p95": 6.178,
+            "p99": 6.178,
+            "max": 6.178
+          }
+        },
+        "T07": {
+          "orders": 16,
+          "delivered": 16,
+          "charged_mu": 176000000,
+          "purchase_mu": 54017200,
+          "polls": 31,
+          "wait_s": {
+            "n": 16,
+            "mean": 5.891,
+            "p50": 3.622,
+            "p95": 16.639,
+            "p99": 16.639,
+            "max": 16.639
+          },
+          "accepted_wait_s": {
+            "n": 16,
+            "mean": 5.891,
+            "p50": 3.622,
+            "p95": 16.639,
+            "p99": 16.639,
+            "max": 16.639
+          },
+          "delivery_s": {
+            "n": 16,
+            "mean": 34.187,
+            "p50": 25.851,
+            "p95": 62.642,
+            "p99": 62.642,
+            "max": 62.642
+          },
+          "transfer_s": {
+            "n": 16,
+            "mean": 2.105,
+            "p50": 1.986,
+            "p95": 4.853,
+            "p99": 4.853,
+            "max": 4.853
+          }
+        },
+        "T08": {
+          "orders": 16,
+          "delivered": 16,
+          "charged_mu": 180000000,
+          "purchase_mu": 34216000,
+          "polls": 38,
+          "wait_s": {
+            "n": 16,
+            "mean": 12.01,
+            "p50": 3.984,
+            "p95": 30.417,
+            "p99": 30.417,
+            "max": 30.417
+          },
+          "accepted_wait_s": {
+            "n": 16,
+            "mean": 18.675,
+            "p50": 18.937,
+            "p95": 53.227,
+            "p99": 53.227,
+            "max": 53.227
+          },
+          "delivery_s": {
+            "n": 16,
+            "mean": 54.861,
+            "p50": 54.586,
+            "p95": 96.258,
+            "p99": 96.258,
+            "max": 96.258
+          },
+          "transfer_s": {
+            "n": 16,
+            "mean": 2.781,
+            "p50": 1.65,
+            "p95": 6.095,
+            "p99": 6.095,
+            "max": 6.095
+          }
+        }
+      },
+      "wait_s": {
+        "n": 122,
+        "mean": 7.885,
+        "p50": 3.953,
+        "p95": 22.861,
+        "p99": 30.299,
+        "max": 30.417
+      },
+      "accepted_wait_s": {
+        "n": 122,
+        "mean": 9.946,
+        "p50": 4.449,
+        "p95": 33.647,
+        "p99": 44.892,
+        "max": 53.227
+      },
+      "delivery_s": {
+        "n": 122,
+        "mean": 38.854,
+        "p50": 34.354,
+        "p95": 78.45,
+        "p99": 93.335,
+        "max": 96.258
+      },
+      "transfer_s": {
+        "n": 122,
+        "mean": 2.206,
+        "p50": 1.731,
+        "p95": 6.071,
+        "p99": 6.866,
+        "max": 6.867
+      },
+      "start": "2026-12-24 09:41:00.915522+08",
+      "peak_outstanding": 63,
+      "worker_redis_timeout_lines": {
+        "poll": 6,
+        "dispatch": 4
+      },
+      "http_posts": 256,
+      "wrong_tenant_rejected": 8,
+      "conflicting_replays_rejected": 8,
+      "submit_latency_ms": {
+        "n": 256,
+        "mean": 470.097,
+        "p50": 290.87,
+        "p95": 1263.331,
+        "p99": 1268.037,
+        "max": 1268.792
+      },
+      "drain_s": 64.044,
+      "max_delivered_60s": 88,
+      "accepted_by_site": {
+        "POK-02": 69,
+        "STC-01": 57
+      },
+      "delivered_by_site": {
+        "POK-02": 66,
+        "STC-01": 56
+      },
+      "active_rejections_by_site": {
+        "STC-01": 5,
+        "POK-02": 9
+      },
+      "busy_slots": {
+        "stc-key": 12,
+        "stc-scope": 24,
+        "pok-02-key": 12,
+        "pok-02-scope": 12,
+        "stc-second-key": 12
+      },
+      "min_tenant_deliveries": 13,
+      "max_tenant_deliveries": 16,
+      "mean_per_tenant_wait_s": 7.821,
+      "wait_all_s": {
+        "n": 128,
+        "mean": 7.783,
+        "p50": 3.94,
+        "p95": 22.861,
+        "p99": 30.299,
+        "max": 30.417
+      }
+    }
+  }
+}

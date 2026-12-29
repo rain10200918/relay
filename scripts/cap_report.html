@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relay · 单机容量与调度验证</title>
+<style>
+:root{--ink:#182c3b;--muted:#627483;--line:#dfe6ec;--navy:#0f2a40;--blue:#3368bf;--mint:#087b6e;--amber:#a45613;--red:#af3349;--paper:#f5f7f9;--mono:ui-monospace,"SF Mono",Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:14px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #569edb;outline-offset:2px}a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{width:min(1312px,94%);margin:auto}header{background:var(--navy);color:#fff}.top,.row,.tools,.branding,.legend{display:flex;align-items:center;flex-wrap:wrap;gap:12px}.top,.row{justify-content:space-between}.top{padding:18px 0;border-bottom:1px solid #ffffff25}.top small{color:#b0c5d6}.branding{font-size:19px;font-weight:750;letter-spacing:-.03em}.branding em{color:#b5cfdd;font-weight:500;font-size:13px;font-style:normal;border-left:1px solid #ffffff38;padding-left:14px;letter-spacing:.08em}
+.hero{padding:26px 0 32px}.hero>p{color:#c8d7e3;margin-bottom:22px}h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3vw,37px);letter-spacing:-.045em;line-height:1.35;margin-bottom:6px}h2{font-size:23px;letter-spacing:-.025em}h3{font-size:16px;margin-top:3px}h2 span{font:600 13px var(--mono);color:var(--mint);display:inline-block;margin-right:10px;vertical-align:middle}
+p+p{margin-top:8px}.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.tile{padding:16px;background:#ffffff0b;border:1px solid #ffffff22;border-radius:10px;min-width:0}.tile b{font-size:29px;font-weight:620;display:block;line-height:1.4;margin:5px 0}.tile b i{font-size:12px;font-weight:500;font-style:normal;margin-left:6px;color:#b9d6e1}.tile small{display:block;color:#b9d6e1;font-size:12px}.tile:first-child b{color:#83e7d3}
+nav{position:sticky;top:0;z-index:8;background:#fffffff8;border-bottom:1px solid var(--line)}nav .wrap{display:flex;overflow:auto;scrollbar-width:thin;gap:clamp(18px,3.5vw,48px)}nav a{padding:14px 2px 11px;border-bottom:3px solid transparent;white-space:nowrap;color:var(--muted);font-weight:600}nav a.current,nav a:hover{border-color:var(--mint);color:var(--ink);text-decoration:none}
+section{padding-top:32px;scroll-margin-top:42px}.sub,small,.note,figcaption{font-size:13px;color:var(--muted)}.sub{margin-top:3px}.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:19px;margin-top:14px;min-width:0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}.pair .panel{height:auto}.tools{gap:8px}.tabs{display:inline-flex;gap:3px;background:#e7edf2;border-radius:8px;padding:3px;white-space:nowrap;max-width:100%;overflow:auto}button{border:0;background:none;padding:5px 12px;border-radius:6px;font-size:13px;font-weight:600;color:#526578}.tabs button.active{background:#fff;color:#142d42;box-shadow:0 1px 3px #1223381a}select,input{border:1px solid #d0dce5;padding:6px 11px;border-radius:7px;background:#fff;max-width:100%;font-size:13px}.text-btn{color:var(--blue);padding:0;font:500 12px var(--mono);white-space:nowrap}.text-btn:hover{text-decoration:underline}
+.table{overflow:auto;max-width:100%;margin:12px 0 2px}table{width:100%;border-collapse:collapse;font-size:13px;text-align:right;line-height:1.46}td,th{padding:11px;white-space:nowrap;border-bottom:1px solid #edf0f3}th{background:#f5f8fa;color:#516576;font-weight:500}td:first-child,th:first-child{text-align:left}td:first-child{font-weight:550}tbody tr:hover td{background:#f4f9fc}tbody tr:last-child td{border-bottom:0}td>small{display:block;font-size:11px}td pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;min-width:245px;max-width:600px;text-align:left;font:11.5px/1.5 var(--mono);color:#354454}.note,figcaption{margin-top:12px;line-height:1.65}.signal{border-left:3px solid var(--mint);background:#eff8f6;border-radius:0 6px 6px 0;padding:11px 14px;margin-top:14px;font-size:13px}.warning{border-color:#d79644;background:#fcf6e9}.tag{display:inline-block;font-weight:500;line-height:20px;padding:1px 8px;border-radius:5px;font-size:12px;background:#f0f3f7;color:var(--muted)}.ok{color:#08695a;background:#e4f6f1}.warn{color:#975410;background:#fff3da}.bad{color:var(--red);background:#ffedf0}.dim{color:var(--muted)}.positive{color:var(--mint)}.negative{color:var(--red)}.blank{padding:22px 0;color:var(--muted);text-align:center}.legend{gap:16px;margin:10px 0;font-size:12px;color:var(--muted)}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}.chart{margin:12px 0 0;width:100%;overflow:auto}.chart svg{display:block;width:100%;font-size:11.5px;font-family:inherit}.chart text{fill:#627483}.chart circle:hover{stroke-width:4}.bar{display:inline-block;height:6px;border-radius:4px;background:#dce8f2;vertical-align:middle;margin-left:8px;width:46px;overflow:hidden}.bar>i{display:block;height:100%;background:#277eae}.statline{display:flex;flex-wrap:wrap;gap:20px;margin-top:12px}.statline span{font-size:12px;color:var(--muted)}.statline strong{font-size:19px;font-weight:600;display:block;color:var(--ink);white-space:nowrap}details{margin-top:12px}summary{cursor:pointer;font-weight:620}code{font:12.5px/1.6 var(--mono);overflow-wrap:anywhere}.codes{border-radius:7px;background:#f4f7fa;padding:12px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere}.sources{max-height:330px;overflow:auto;display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:12px}.sources a{font:12px/1.55 var(--mono);overflow-wrap:anywhere;max-width:100%}footer{margin:34px 0;padding:15px 0;border-top:1px solid var(--line);color:var(--muted);font-size:12px}noscript{display:block;padding:20px}
+@media(max-width:910px){.tiles{grid-template-columns:1fr 1fr}.pair{grid-template-columns:minmax(0,1fr);gap:0}.hero{padding:22px 0}.tile b{font-size:25px}.top{padding:13px 0}.panel{padding:15px}.chart svg{min-width:440px}}
+@media(max-width:550px){body{font-size:13px}.top small{font-size:11px}.top{gap:3px}.wrap{width:92%}.tiles{gap:7px}.tile{padding:10px}.tile b{font-size:20px}.tile small{font-size:11px}.tile b i{font-size:10px}.tools{max-width:100%}h2{font-size:20px}.row{gap:10px}.panel{padding:12px}td,th{padding:9px}nav .wrap{gap:20px}.statline{gap:12px}section{padding-top:24px}.chart svg{min-width:385px}}
+@media print{body{background:#fff}.wrap{width:100%}nav,.tools,.sources{display:none}section{padding-top:12px}.table{overflow:visible}td,th{padding:5px;font-size:10px}.panel{break-inside:avoid}header,.tile small,.tile b i,.tile:first-child b,.top small,.hero>p,.branding em{background:white;color:#172638}.pair{display:block}.tile{border-color:var(--line)}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="top">
+<div class="branding"><svg viewBox="0 0 36 32" width="35" height="31" aria-hidden="true"><path fill="#71dfc4" d="M0 25 10 7h8L8 25z"/><path fill="#add6ff" d="M11 25 21 7h8L19 25z"/><circle fill="#f8cb81" cx="29" cy="21" r="4.1"/></svg>Relay <em>性能实验室</em></div>
+<small id="stamp"></small></div>
+<div class="hero"><h1>单机容量与调度验证</h1><p>本地模拟上游 · 串行实验 · API 接单、全链路交付与虚拟时钟回放分开计量</p>
+<div id="hero" class="tiles"></div></div></div></header>
+<nav><div class="wrap"><a href="#api">API 阶梯</a><a href="#scale">横向扩容</a><a href="#strategy">策略校准</a><a href="#stability">稳定性与对账</a><a href="#inspect">资源与 SQL</a><a href="#source">原始证据</a></div></nav>
+<noscript>请启用浏览器本地 JavaScript 查看内嵌图表。所有数据已写入此文件。</noscript>
+<main class="wrap">
+<div id="conclusion" style="padding-top:14px"></div>
+<section id="api"><div class="row"><h2><span>01</span>API 阶梯</h2><div class="tools"><div class="tabs" id="op"></div><select aria-label="API 实验组" id="apiGroup"></select></div></div>
+<p class="sub">客户创建与查询分开加压。峰值是单档观察值，持续稳定能力还需要单独验证。</p><div id="apiBody"></div></section>
+<section id="scale"><div class="row"><h2><span>02</span>横向扩容与交付</h2><div class="tabs" id="axis"></div></div>
+<p class="sub">全程成功交付速率覆盖加压和排空。点击任一阶段名查看资源、积压、锁等待与慢 SQL。</p><div id="scaleBody"></div></section>
+<section id="strategy"><div class="row"><h2><span>03</span>调度策略校准</h2><div class="tabs" id="mode"></div></div>
+<p class="sub">同一回放组内共享订单、随机种子、生成耗时与故障条件。模拟时钟以末次查单为交付点，不包含网络、数据库、真实 Worker 和转存。</p><div id="strategyBody"></div></section>
+<section id="stability"><div class="row"><h2><span>04</span>稳定性与资金核对</h2><select aria-label="选择审计组" id="audit"></select></div>
+<p class="sub">审计以一个独立实验库为单位。各阶梯复用的订单和取消记录只计一次。</p><div id="stabilityBody"></div><div id="auditBody"></div></section>
+<section id="inspect"><div class="row"><h2><span>05</span>资源与瓶颈取证</h2><div class="tools"><select id="stage" aria-label="选择阶段"></select><select id="metric" aria-label="趋势指标"></select></div></div><div id="stageBody"></div></section>
+<section id="source"><div class="row"><h2><span>06</span>复算与原始证据</h2><input type="search" placeholder="筛选文件路径" aria-label="筛选文件路径" id="filter"></div><div class="panel">
+<h3>离线复算</h3><p class="note">在 relay 根目录运行。将第一行的目录换成所选阶段的 http 目录。报告无需联网，原始文件链接需保留相对目录。</p>
+<pre class="codes"><code id="commands"></code></pre><p class="note">API 分位数按已发请求的最近秩计算，包含错误响应。实测成功单的排队、交付、转存分位数来自 PostgreSQL 连续分位数。回放使用最近秩。金额按每元 1,000,000 个最小单位换算，页面只对展示值取整。</p>
+<details><summary>采样范围与解释边界</summary><p class="note">Go 运行时约每 2 秒记录，区间统计按进程首尾样本差额合计，可能覆盖窗口前约 2 秒，单实例峰值不能相加作为同时峰值。进程 CPU 按 ps 取样，100% 约为一个核心，RSS 含共享页。数据库和 RabbitMQ 容器用 cgroup CPU 累计值差估算平均核心数。短实验可能缺少足够采样。Redis 延迟为本地 PING，MQ 为探针观察的 ready，不含未确认消息。采样峰值是下界，未观测到不能证明从未发生。</p><p class="note">SQL 是该阶段 pg_stat_statements 按总执行时长前 65 条中的重语句和长尾样本。嵌套语句可能重复计时，不能直接相加成总耗时。数据库锁为采样时等待锁的会话数。原始证据中不包含密钥、真实付费调用或生产机器测量。</p></details>
+<div id="fileHint"></div><div id="files" class="sources"></div></div></section>
+<footer>Relay　/　独立模拟环境　·　所有图表均由本地结果生成　·　“—”表示没有可用的观测值</footer>
+</main>
+<script id="raw" type="application/json"><!--REPORT_DATA--></script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id), D=JSON.parse($('raw').textContent), S=D.stages, A=D.audits
+const show=(id,html)=>$(id).innerHTML=html
+const esc=x=>String(x??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
+const valid=Number.isFinite, num=(x,p=0)=>valid(x)?x.toLocaleString('zh-CN',{minimumFractionDigits:p,maximumFractionDigits:p}):'—'
+const ratio=(a,b,k=1)=>valid(a)&&b>0?a/b*k:null
+const pc=(a,b)=>valid(ratio(a,b))?num(ratio(a,b,100),1)+'%':'—'
+const money=(mu,p=2)=>valid(mu)?'¥'+num(mu/1e6,p):'—'
+const small=t=>`<small>${t}</small>`
+const muted=t=>`<span class="dim">${t}</span>`
+const panel=(h,body)=>`<div class="panel">${h?`<h3>${h}</h3>`:''}${body}</div>`
+const note=t=>`<p class="note">${t}</p>`
+const call=(t,w=false)=>`<div class="signal${w?' warning':''}">${t}</div>`
+const tag=(t,tone='')=>`<span class="tag ${tone}">${t}</span>`
+const empty=(t='尚未记录这一阶段的数据')=>`<div class="blank">${t}</div>`
+const stats=rows=>`<div class="statline">${rows.map(([k,v])=>`<span>${k}<strong>${v}</strong></span>`).join('')}</div>`
+const table=(cols,rows)=>rows.length?`<div class="table" tabindex="0"><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td>${v??'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:empty()
+const pick=(id,entries,initial)=>{show(id,entries.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join(''));if(entries.some(x=>x[0]===initial))$(id).value=initial;$(id).hidden=!entries.length}
+function tabs(id,entries,initial,callback){
+ const render=value=>{show(id,entries.map(([v,t])=>`<button class="${value===v?'active':''}" aria-pressed="${value===v}" data-val="${v}">${t}</button>`).join(''));callback(value)}
+ $(id).onclick=e=>{if(e.target.dataset.val)render(e.target.dataset.val)}
+ render(initial)
+}
+const chip=(s,t=s?.id)=>!s?esc(t):`<button class="text-btn" data-stage="${esc(s.id)}">${esc(t)} ↗</button>`
+const delta=(now,base,betterUp=true)=>{
+ if(!(base>0&&valid(now)))return '—'
+ const v=100*(now/base-1)
+ return `<span class="${Math.abs(v)<0.05?'dim':(v>0)===betterUp?'positive':'negative'}">${v>0?'+':''}${num(v,1)}%</span>`
+}
+const colors=['#027e70','#3971be','#b36b1b','#ad476f','#6b5fc1','#42606e']
+function chart(labels,sets,unit='',precision=1){
+ sets=sets.filter(x=>x.values.some(valid))
+ if(!sets.length||!labels.length)return empty('缺少可用的采样点')
+ const top=Math.max(0.01,...sets.flatMap(x=>x.values.filter(valid))), max=top*1.1
+ const x=i=>labels.length===1?325:64+521*i/(labels.length-1), y=v=>175-156*v/max
+ let svg=`<svg viewBox="0 0 609 210" role="img" aria-label="${esc(sets.map(s=>s.name).join('、')+' '+unit)}">`
+ for(let i=0;i<=4;i++){const v=max*i/4;svg+=`<line x1="57" x2="591" y1="${y(v)}" y2="${y(v)}" stroke="#e4eaf0"/><text x="50" text-anchor="end" y="${y(v)+4}">${num(v,max<2?2:max<25?1:0)}</text>`}
+ labels.forEach((v,i)=>{if(i===labels.length-1||i===0||((labels.length<8||i%Math.ceil(labels.length/6)===0)&&i<labels.length-1-(labels.length>8?labels.length*.08:0)))svg+=`<text x="${x(i)}" y="198" text-anchor="middle">${esc(v)}</text>`})
+ let legend=''
+ sets.forEach(({name,values,color},idx)=>{
+  color=color||colors[idx%colors.length]
+  legend+=`<span><i style="background:${color}"></i>${esc(name)}</span>`
+  let d='',previous=false,points=''
+  values.forEach((v,i)=>{
+   if(!valid(v)){previous=false;return}
+   d+=`${previous?' L':' M'}${x(i).toFixed(2)} ${y(v).toFixed(2)}`;previous=true
+   const point=labels.length<24
+   points+=`<circle cx="${x(i)}" cy="${y(v)}" r="${point?4:2}" stroke="${color}" stroke-width="${point?2:0}" fill="${point?'white':color}"><title>${esc(name)} · ${esc(labels[i])} · ${num(v,precision)} ${esc(unit)}</title></circle>`
+  })
+  svg+=`<path d="${d}" fill="none" stroke="${color}" stroke-width="2.3" stroke-linejoin="round"/>${points}`
+ })
+ return `<div class="legend">${legend}</div><div class="chart">${svg}</svg></div>`
+}
+const covered=s=>A[s.id]||A[s.group]||null
+const auditState=a=>!a?'待核验':a.alerts.length?'异常':a.missing.length?'缺字段':a.ambiguity?'超时已核账':'已核对'
+const grade=a=>tag(auditState(a),!a||a.missing.length?'warn':a.alerts.length?'bad':'ok')
+const groupName=k=>k.replace(/^control-api1$/,'60 秒复测').replace(/^small-s01$/,'优化 · 1 账号 · 小批次').replace(/^base-/,'基线 · ').replace(/^new-/,'优化 · ').replace(/api(\d+)/,'API × $1').replace(/s0*(\d+)$/,'账号 × $1').replace(/w(\d+)$/,'Worker × $1').replace(/t(\d+)$/,'Transfer × $1')
+const highest=(arr,key)=>arr.filter(x=>valid(key(x))).sort((a,b)=>key(b)-key(a))[0]
+if(D.capacity?.safe && D.capacity?.confirm){
+ const phases=[D.capacity.confirm,D.capacity.safe].map(x=>x.stages[0])
+ const details=phases.map(x=>num(x.rate)+' 单/秒实发 '+num(x.ok)+' / '+num(x.planned)+'，排队 P95 '+num(x.queue_s.p95,2)+' 秒，'+(x.accepted?'通过':'未通过')).join('。')
+ show('conclusion',call('最终补丁 · 每档 14 分钟　'+details+'。上方 7 分钟阶梯使用补丁前版本，入口峰值测于无 Worker 场景。两轮 6 小时长稳各以每 10 秒 1 单输入。',phases.some(x=>!x.accepted)))
+}
+const apiStages=S.filter(s=>s.kind==='api'&&s.finished)
+const topApi=op=>highest(apiStages.filter(s=>!s.id.endsWith('/topup')&&s.http[op]?.scheduled),s=>s.http[op].ok_qps)
+const bestCreate=topApi('create'),bestQuery=topApi('query')
+const chain=S.filter(s=>['accounts','workers','transfers','inflight'].includes(s.kind)&&s.finished&&s.changes.delivered>0&&s.last.outstanding===0)
+const bestShip=highest(chain,s=>s.per_s)
+const books=Object.entries(A).filter(([_,v])=>v)
+const matched=books.filter(([_,v])=>!v.alerts.length&&!v.missing.length)
+const card=(label,value,unit,desc)=>`<div class="tile">${label}<b>${value}<i>${unit}</i></b>${small(desc)}</div>`
+$('stamp').textContent=D.observed?'最新观测　'+D.observed.replace('T',' '):'离线实验记录'
+show('hero',[[bestCreate,'create','创建成功峰值'],[bestQuery,'query','查询成功峰值']].map(([s,op,t])=>card(t,num(s?.http[op].ok_qps,1),'QPS',s?`${esc(groupName(s.group))}　目标 ${num(s.http[op].target_qps)}`:'尚无记录')).join('')+
+ (D.capacity?.lower?card('低档复测 · 连续通过至',D.capacity.lower.continuous_rate?num(D.capacity.lower.continuous_rate):'未达标',D.capacity.lower.continuous_rate?'单/秒':'','固定生成 300 秒 · 每档 7 分钟'):card('批次交付峰值',num(bestShip?.per_s,2),'单/秒',bestShip?esc(bestShip.id)+'　含排空':'待完成排空'))+
+ card('审计核对完成',num(matched.length)+' / '+num(books.length),'组',`${num(books.reduce((n,[k,a])=>n+(a.orders||0),0))} 笔入库订单（含取消）`))
+function showAPI(op){
+ const rows=apiStages.filter(s=>s.http[op]?.scheduled>0&&!s.id.endsWith('/topup'))
+ const groups=[...new Set(rows.map(s=>s.group))]
+ pick('apiGroup',[['all','所有实验组'],...groups.map(g=>[g,groupName(g)])],$('apiGroup').value)
+ const render=()=>{
+  const selected=groups.filter(g=>$('apiGroup').value==='all'||$('apiGroup').value===g)
+  const set=rows.filter(s=>selected.includes(s.group)).sort((a,b)=>a.http[op].target_qps-b.http[op].target_qps||a.group.localeCompare(b.group))
+  if(!set.length){show('apiBody',panel('',empty()));return}
+  const targets=[...new Set(set.map(s=>s.http[op].target_qps))]
+  const series=field=>selected.map(g=>({name:groupName(g),values:targets.map(t=>set.find(s=>s.group===g&&s.http[op].target_qps===t)?.http[op][field])}))
+  const complete=r=>r.ok===r.scheduled&&r.scheduled>0
+  const ceilings=selected.map(g=>{
+   const stages=set.filter(s=>s.group===g),best=highest(stages,s=>s.http[op].ok_qps)
+   const maxFull=highest(stages.filter(s=>complete(s.http[op])),s=>s.http[op].target_qps)
+   const firstMiss=stages.find(s=>!complete(s.http[op]))
+   const b=best.http[op]
+   return [esc(groupName(g)),num(maxFull?.http[op].target_qps),num(firstMiss?.http[op].target_qps),num(b.ok_qps,1),pc(b.ok,b.scheduled),num(b.p95_ms,2),num(b.p99_ms,2)]
+  })
+  const atMax=targets.at(-1),newOne=rows.find(s=>s.group==='new-api1'&&s.http[op].target_qps===atMax)
+  const pairs=set.filter(s=>s.http[op].target_qps===atMax).map(s=>{
+   const b=s.http[op],base=s.group==='new-api1'?rows.find(r=>r.group==='base-api1'&&r.http[op].target_qps===atMax):s.group.startsWith('new-')?newOne:null
+   const comparable=base&&s.http.duration_s===base.http.duration_s&&s.http.workers===base.http.workers
+   return [esc(groupName(s.group)),num(b.ok_qps,1),comparable?esc(groupName(base.group)):'—',comparable?delta(b.ok_qps,base.http[op].ok_qps):'—',comparable?delta(b.p95_ms,base.http[op].p95_ms,false):'—',num(s.stats.cpu,1),num(s.stats.rss_mb)]
+  })
+  let text=`<div class="pair">${panel('成功吞吐 · QPS',chart(targets,series('ok_qps'),'QPS')+note('横轴为计划请求速率，纵轴为成功响应数除以实际时长。'))}${panel('接口 P95 · 毫秒',chart(targets,series('p95_ms'),'ms',2)+note('包含错误响应。缺少实测点的位置保留空白。'))}</div>`
+  text+=panel('观测边界',table(['实验组','全计划成功最高档','首次未全达档','成功峰值 QPS','峰值计划完成率','峰值 P95 ms','峰值 P99 ms'],ceilings)+note('全计划成功要求所有计划请求都已发出且成功，允许窗口结束后收到响应。首次未全达档包括客户端并发池满或定时落后。两者都无法单独证明后端的长期极限。'))
+  text+=panel(`相同最高档 · ${num(atMax)} QPS`,table(['实验组','成功 QPS','对照组','吞吐变化','P95 变化','服务峰值 CPU %','服务峰值 MiB'],pairs)+note('多副本对照以优化后单 API 为基准。仅比较相同计划速率、并发上限和阶段时长。查询样本池由此前成功创建数决定，订单数量可能有差异。'))
+  text+=panel('阶梯明细',table(['阶段','目标','并发峰值 / 上限','计划','未发出','已发失败','成功','窗内 QPS','含排空 QPS','P50 ms','P95 ms','P99 ms','未终态峰值'],set.map(s=>{
+   const r=s.http[op]
+   return [chip(s),num(r.target_qps),num(s.http.peak_http)+' / '+num(s.http.workers),num(r.scheduled),r.dropped?tag(num(r.dropped),'warn'):0,r.sent-r.ok||0,num(r.ok),num(r.window_ok_qps,1),num(r.ok_qps,1),num(r.p50_ms,2),num(r.p95_ms,2),num(r.p99_ms,2),num(s.stats.outstanding)]
+  }))+note('“未终态”含排队订单，和已发往模拟上游的“生成在途”分开。创建阶段正常冻结并入队，后续测试取消也计入账务核验。'))
+  const control=apiStages.filter(s=>s.group==='control-api1')
+  if(control.length)text+=panel('单 API · 60 秒复测与补量',table(['阶段','窗口 s','目标 QPS','计划','成功','P95 ms','P99 ms','未终态起点','未终态末值'],control.map(s=>{
+   const r=s.http.create.scheduled?s.http.create:s.http.query
+   return [chip(s),num(s.http.duration_s),num(r.target_qps),num(r.scheduled),num(r.ok),num(r.p95_ms,2),num(r.p99_ms,2),num(s.before.outstanding),num(s.last.outstanding)]
+  }))+note('补量只用于构造查询样本池，排除在阶梯曲线和全计划达成档位之外。60 秒输入验证和 6 小时持续稳定性分别计量。'))
+  const mixed=S.filter(s=>s.group==='mixed-api2'&&s.finished)
+  if(mixed.length)text+=panel('双 API 混合读写验证',table(['阶段','时长 s','创建 QPS','查询 QPS','创建 P95 ms','查询 P95 ms','创建漏发','查询漏发','查询 503','末次未终态'],mixed.map(s=>{
+   const c=s.http.create,q=s.http.query
+   return [chip(s),num(s.http.duration_s),num(c.ok_qps,2),num(q.ok_qps,2),num(c.p95_ms,2),q.sent?num(q.p95_ms,2):'—',num(c.dropped),num(q.dropped),num(q.status['503']||0),num(s.last.outstanding)]
+  }))+note('混合负载单独展示，不并入单接口阶梯曲线。'))
+  show('apiBody',text)
+ }
+ $('apiGroup').onchange=render
+ render()
+}
+tabs('op',[['create','创建订单'],['query','客户查询']],'create',showAPI)
+const copies=(s,axis)=>axis==='accounts'?(covered(s)?.counts?.accounts??Number(s.group.match(/s(\d+)$/)?.[1])):s.stats.ps[axis==='workers'?'worker':'transfer']?.n
+const timing=(s,metric,p=1)=>covered(s)?.duration?.[metric]?.[p]
+const signature=s=>JSON.stringify(['duration_s','tenants','seed','wall','seconds','model','heavy_pct','faults'].map(k=>s.http[k]).concat(s.http.create?.scheduled,s.http.create?.target_qps,s.api))
+const burstRows=S.filter(s=>['accounts','workers','transfers'].includes(s.kind)&&s.finished)
+function steadyPanel(key){
+ const z=D.capacity?.[key]
+ if(!z)return ''
+ const points=z.stages.flatMap(s=>s.minutes.map(m=>({...m,rate:s.rate})))
+ return panel(['confirm','safe'].includes(key)?(key==='confirm'?'回执补丁后复测':'保守档复测')+' · 50 账号 / 100 Key · 14 分钟':(key==='lower'?'低档复测':'持续升压')+' · 50 账号 / 100 Key · 每档 7 分钟',
+  call((z.highest_passing_rate?'最高单独通过档 '+num(z.highest_passing_rate)+' 单/秒。':'本轮没有全部达标的档位。')+(z.continuous_rate?'从首档连续通过至 '+num(z.continuous_rate)+' 单/秒。':'首档未达标。')+'模拟生成固定 300 秒。多档实验保留上档任务，最后停止输入再排空。')+
+  table(['目标 / 秒','计划 / 创建','末 90s 派出 / 秒','末 90s 全部交付 / 秒','末 90s 当档交付 / 秒','末时排队','末时生成中','排队 P95 s','交付 P95 s','交付 P99 s','验收'],
+    z.stages.map(x=>[chip(S.find(s=>s.id===key+'/rate'+x.rate),String(x.rate)),num(x.planned)+' / '+num(x.ok),
+       num(x.tail_dispatch_per_s,2),num(x.tail_delivered_per_s,2),num(x.cohort_tail_per_s,2),num(x.waiting_at_end),num(x.active_at_end),
+       num(x.queue_s.p95,2),num(x.delivery_s.p95,2),num(x.delivery_s.p99,2),x.accepted?tag('通过','ok'):tag('未达标','warn')]))+
+  chart(points.map(p=>p.rate+' QPS · '+p.end_s+'s'),[{name:'上游在途',values:points.map(p=>p.active)},{name:'等待派单',values:points.map(p=>p.queue)}],'单',0)+
+  note('单档通过条件为计划创建全部成功、排队 P95 不超过 5 秒、输入截止时待派量不超过 5 秒到达量、最后 90 秒当档交付速率至少为目标的 95%。这是本次实验口径，不能外推为生产 SLA。各档分位数按当档创建的订单计算，尾部交付速率按完成时间统计。'))
+}
+function inflight(){
+ const trial=S.find(x=>x.group==='trial-s100'),drain=A['trial-s100']?.drain
+ const warning=trial?call('试验版 '+chip(trial)+' 在排空时限内完成 '+num(trial.last.delivered)+' 单，仍有 '+num(trial.last.outstanding)+' 单未终态。恢复后累计交付 '+num(drain?.delivered)+' 单，残留 '+num(drain?.outstanding)+' 单。所有 trial 组保留原始观测，不参与稳定速率或扩容效率对比。',true):''
+ const o=A.overload,m=o?.ambiguity
+ const incident=m?panel('主机过载 · 主动中断的升压记录',call('第 2 档中途停止发压，保留原数据。该轮不参与容量判定。',true)+
+    stats([['收到受理回执',num(m.received)],['客户端结果不明',num(m.ambiguous)],['其中已提交',num(m.committed)],['未入库',num(m.uncommitted)],['恢复后交付',num(o.delivered)],['失败并释放',num(o.failed)]])+
+    note('按租户和幂等键确认已提交订单。模拟上游的缺失回执先经独立证据核对，再通过原状态机恢复。客户端超时后需使用同一幂等键核对结果。')):''
+ const fix=D.recovery['steady/recovered-rate2.json']?call('持续升压有 1 笔受理回执未入库。以模拟器原始证据补回后，5,868 单全部交付。该轮不属于无人介入的恢复。',true):''
+ return steadyPanel('steady')+fix+steadyPanel('lower')+steadyPanel('confirm')+steadyPanel('safe')+incident+warning+['inflight/live','saturation/live'].map(volume).join('')
+}
+function volume(id){
+ const s=S.find(x=>x.id===id)
+ if(!s)return ''
+ const b=covered(s),h=s.http,r=s.stats
+ const labels=r.trend.map(p=>num(p[0])+'s')
+ return panel((id==='saturation/live'?'第二档 · 3,000 单压力验证　':'第一档 · 1,150 单承接验证　')+chip(s)+'　'+(s.finished?grade(b):tag('未完结','warn')),
+  stats([['账号 / Key',num(b?.counts?.accounts)+' / '+num(b?.counts?.credentials)],['下单 / 配置租户',num(b?.tenants)+' / '+num(h.tenants)],['模拟生成时长 s',num(h.wall)],['计划 / 成功创建',num(h.create?.scheduled)+' / '+num(h.create?.ok)],['逐单在途峰值',num(D.capacity?.[s.group]?.peak_generating)],['采样在途峰值',num(r.inflight)],['到期查单峰值',num(r.due)],['逐单排队峰值',num(D.capacity?.[s.group]?.peak_waiting)],['采样排队峰值',num(r.queued)],['未终态峰值',num(r.outstanding)]])+
+  chart(labels,[[10,'未终态总数'],[9,'生成在途'],[8,'排队'],[11,'到期查单']].map(([i,name])=>({name,values:r.trend.map(p=>p[i])})),'单',0)+
+  table(['阶段','建单目标 / 秒','客户查询 / 秒','交付','含排空 s','交付/秒','交付 P95 s','交付 P99 s','末次未终态','末次到期查单'],[[chip(s),num(h.create?.target_qps),num(h.query?.ok_qps,1),num(s.changes.delivered),num(s.elapsed,1),num(s.per_s,3),num(timing(s,'delivery_s'),2),num(timing(s,'delivery_s',2),2),num(s.last.outstanding),num(s.last.due)]])+
+  note('上游采用 300 秒真实计时的本地模拟器。逐单峰值按派出至取得终态、创建至派出两个区间重建。定时采样可能错过瞬时峰值。未终态订单还含排队、转存等状态。各峰值可能不在同一时刻。该场景验证批量承接与排空，不能代表连续满负载极限。'))
+}
+function scale(axis){
+ const account=axis==='accounts',title=account?'账号':axis==='workers'?'Worker':'Transfer'
+ const selected=burstRows.filter(s=>s.kind===axis||(!account&&s.group==='new-s10'))
+ const pair=s=>selected.find(x=>x.group===(account?s.group.split('-')[0]+'-s01':'new-s10'))
+ const comparable=(a,b)=>b&&signature(a)===signature(b)&&a.changes.orders===b.changes.orders&&a.before.outstanding===0&&b.before.outstanding===0&&a.last.outstanding===0&&b.last.outstanding===0
+ const groups=account?[['base',120,'基线 · 120 单'],['new',120,'优化 · 120 单'],['base',24,'基线 · 24 单'],['small',24,'优化 · 24 单']]:[['new',120,'优化 · 120 单']]
+ const selectedRows=selected.sort((a,b)=>copies(a,axis)-copies(b,axis)||a.group.localeCompare(b.group))
+ if(!selectedRows.length){show('scaleBody',panel('',empty())+inflight());return}
+ const sizes=account?[1,5,10,25,50,100]:[1,2,4]
+ const series=field=>groups.map(([group,batch,title],i)=>({name:title,color:colors[[1,0,2,3][i]],values:sizes.map(n=>{
+  const s=selectedRows.find(r=>r.group.startsWith(group+'-')&&copies(r,axis)===n&&r.http.create.scheduled===batch)
+  return s?field(s):null
+ })}))
+ let html=`<div class="pair">${panel(`每秒成功交付 · 按${title}数量`,chart(sizes,series(s=>s.per_s),'单/秒',3))}${panel(`交付 P95 · 秒`,chart(sizes,series(s=>timing(s,'delivery_s')),'秒',2))}</div>`
+ html+=panel('扩容效率与成本',table(['阶段','账号 / Key','实际使用账号 / Key','下单租户','创建 / 交付','含排空 s','交付/秒','对照阶段','吞吐变化','扩容效率','采购/成功单'],selectedRows.map(s=>{
+  const a=covered(s), c=a?.counts,b=pair(s),same=comparable(s,b),used=c?num(c.used_accounts)+' / '+num(c.used_keys):'—'
+  const k=ratio(s.per_s,b?.per_s), n=ratio(copies(s,axis),b&&copies(b,axis))
+  return [chip(s),c?num(c.accounts)+' / '+num(c.credentials):'—',used,num(a?.tenants),num(s.changes.orders)+' / '+num(s.changes.delivered),num(s.elapsed,2),num(s.per_s,3),s===b?'本组基准':b?chip(b,b.group):'—',s===b?'—':same?delta(s.per_s,b.per_s):b?tag('负载不同','warn'):'—',s===b?'—':same?pc(k,n):'—',money(ratio(a?.purchase_mu,a?.delivered),4)]
+ }))+
+ note(`${account?'同版本 1 账号为基准。':'同 10 账号、单 Worker、单 Transfer 的 new-s10 为基准。'}扩容效率 = 交付速率倍数 ÷ ${title}数量倍数。同一批次的订单量、负载参数、API 数和排空边界需一致。负载不同的阶段只给绝对值。固定输入、短批次和模拟上游的完成方式都会影响结果。`))
+ const ver=account?selectedRows.filter(s=>/^(new|small)-/.test(s.group)).flatMap(s=>{
+  const b=selectedRows.find(r=>r.group===s.group.replace(/^(new|small)-/,'base-')&&r.http.create.scheduled===s.http.create.scheduled)
+  if(!b)return []
+  const same=comparable(s,b)
+  return [[num(copies(s,axis))+' / '+num(s.http.create.scheduled),num(b.per_s,3),num(s.per_s,3),same?delta(s.per_s,b.per_s):tag('负载不同','warn'),num(timing(b,'queue_s'),3),num(timing(s,'queue_s'),3),num(timing(b,'delivery_s'),2),num(timing(s,'delivery_s'),2)]]
+ }):[]
+ if(ver.length)html+=panel('同账号规模的版本对照',table(['账号 / 单量','基线交付/秒','优化交付/秒','吞吐变化','基线等候 P95 s','优化等候 P95 s','基线交付 P95 s','优化交付 P95 s'],ver))
+ html+=panel('交付延迟与调度开销',table(['阶段','排队 P95 s','交付 P50 s','交付 P95 s','交付 P99 s','转存 P95 s','生成在途峰值','待查峰值','服务 CPU %','服务 MiB','Worker 路由次数'],selectedRows.map(s=>[
+  chip(s),num(timing(s,'queue_s'),3),num(timing(s,'delivery_s',0),2),num(timing(s,'delivery_s'),2),num(timing(s,'delivery_s',2),2),num(timing(s,'transfer_s'),3),num(s.stats.inflight),num(s.stats.due),num(s.stats.cpu,1),num(s.stats.rss_mb),Object.values(s.workers).map(v=>num(v)).join(' / ')||'—'
+ ]))+note('成功尝试的发单时刻减建单时刻为排队耗时，包含可能的改派等待。转存计时从成功尝试结束到客户任务终态。瓶颈分析需结合相同订单规模、其他服务实例数、调度 SQL、采样锁等待及队列变化。'))
+ show('scaleBody',html+inflight())
+}
+tabs('axis',[['accounts','账号与 Key'],['workers','Worker'],['transfers','Transfer']],'accounts',scale)
+const names={cost:'成本优先',speed:'速度优先',balanced:'均衡'}
+function strategy(mode){
+ const replay=D.replays[mode]
+ if(!replay){show('strategyBody',panel('',empty('此模式尚无可复算的回放摘要')));return}
+ const entries=Object.entries(replay.strategies)
+ const minName=fn=>{const lo=Math.min(...entries.map(([_,s])=>fn(s.after)));return entries.filter(([_,s])=>fn(s.after)===lo).map(([k])=>names[k]).join('、')}
+ const list=entries.flatMap(([p,g])=>['before','after'].map(v=>({name:names[p],s:g[v],version:v})))
+ const seeds=replay.seeds, other=D.replays.serial?.regression_669
+ const pair=(name,b,a,key,unit='')=>`${num(b[key],2)} → ${num(a[key],2)}${unit}`
+ let html=panel(`${mode==='clock'?'按统一故障时间窗':'按相同订单注入故障'} · ${num(seeds.length)} 轮`,
+  note(`随机种子 ${esc(seeds.join('、'))}。每种策略每版 ${num(entries[0][1].after.delivered+entries[0][1].after.failed)} 个计划订单，8 租户。生成耗时 30～600 秒。${mode==='clock'?'两站按确定的时间表拒单或返回 429，策略选择时刻会影响命中次数。':'故障按输入订单绑定，用于复现逐单切换。'}`)+
+  stats([['优化后最低单位采购成本',minName(s=>s.unit_mu)],['最低交付 P95',minName(s=>s.delivery.p95_s)],['最低交付 P99',minName(s=>s.delivery.p99_s)],['最低切换 P95',minName(s=>s.switch.p95_s)]]))
+ html+=panel('采购与交付的取舍',table(['策略','单位采购 ¥','成本变化','交付 P95 s','P95 变化','交付 P99 s','P99 变化','交付/分','切换 P95 s','超 1 小时'],entries.map(([p,g])=>{
+  const b=g.before,a=g.after
+  return [names[p],num(b.unit_mu/1e6,4)+' → '+num(a.unit_mu/1e6,4),delta(a.unit_mu,b.unit_mu,false),pair('',b.delivery,a.delivery,'p95_s'),delta(a.delivery.p95_s,b.delivery.p95_s,false),pair('',b.delivery,a.delivery,'p99_s'),delta(a.delivery.p99_s,b.delivery.p99_s,false),num(b.delivered_per_minute,3)+' → '+num(a.delivered_per_minute,3),pair('',b.switch,a.switch,'p95_s'),num(a.late)]
+ }))+note('箭头从基线指向优化后。单位成本分母是成功单，交付速率使用各轮排空后的总耗时。切换分位数只含成功且确实进行了第二次尝试的订单，样本构成会随策略改变。'))
+ html+=panel('长任务、极端等待与改派',table(['策略','长单等待 P99 s','短单等待 P99 s','等待最长 s','切换订单','配对切换数','配对 P95 s','配对提速数','最长切换 s'],entries.map(([p,g])=>{
+  const b=g.before,a=g.after,c=g.paired
+  return [names[p],pair('',b.long_wait,a.long_wait,'p99_s'),pair('',b.short_wait,a.short_wait,'p99_s'),pair('',b.acceptance_wait,a.acceptance_wait,'max_s'),num(b.switch.n)+' → '+num(a.switch.n),num(c.before.n),pair('',c.before,c.after,'p95_s'),num(c.faster),pair('',b.switch,a.switch,'max_s')]
+ }))+note('以 300 秒为长任务分界。长短任务按成功单分组，最长受理等待含所有已受理单。配对限定两版同订单、均成功切换到同一目标站。')+
+ (other?.before&&other?.after?call(`历史极端单复现　逐单故障组、种子 115、速度优先、第 669 号输入的切换耗时 ${num(other.before.switch_ms/1000,2)} 秒 → ${num(other.after.switch_ms/1000,2)} 秒，相同订单的交付耗时 ${num(other.before.delivery_ms/1000,2)} 秒 → ${num(other.after.delivery_ms/1000,2)} 秒。该样本不能代表其他订单的最长等待。`):''))
+ html+=panel('订单、采购和查单分布',table(['策略','版本','成功 / 失败','星创 / Pokoo 成功','租户成功单区间','采购合计','客户扣款','解冻','查单/计划单','429','拒单次数','过期'],list.map(({s,name,version})=>[name,version==='before'?muted('基线'):tag('优化','ok'),num(s.delivered)+' / '+num(s.failed),s.delivered_by_site.map(x=>num(x)).join(' / '),num(Math.min(...s.per_tenant))+' – '+num(Math.max(...s.per_tenant)),money(s.purchase_mu,4),money(s.charged_mu),money(s.released_mu),num(ratio(s.polls,s.delivered+s.failed),2),num(s.http_429),num(s.rejected),num(s.expired)]))+note('模拟钱包与限流窗口用于校验算法。此处的交付/分不能换算成四服务单机吞吐。'))
+ show('strategyBody',html)
+}
+tabs('mode',[['clock','固定故障时间'],['serial','逐单故障'] ],D.replays.clock?'clock':'serial',strategy)
+const pairsText=obj=>Object.entries(obj||{}).map(([k,v])=>esc(k)+' × '+num(v)).join('，')||'—'
+const upTime=s=>valid(s)?num(Math.floor(s/3600))+' 小时 '+num(Math.floor(s%3600/60))+' 分 '+num(Math.floor(s%60))+' 秒':'—'
+const localStamp=v=>valid(v)&&v>1e9?new Date(v*(v<1e11?1000:1)).toISOString().slice(0,19).replace('T',' ')+'Z':esc(v)
+function stability(){
+ const live=S.filter(s=>s.kind==='soak')
+ const roundName=s=>s.group==='soak-final'?'第二轮 · 跨站修复后':s.group==='soak'?'第一轮 · 跨站修复前':esc(s.group)
+ const completed=live.filter(s=>s.finished&&covered(s))
+ let html=''
+ if(completed.length)html+=panel('两轮 6 小时独立观测',table(['轮次','计划创建','实际发出','创建成功','创建漏发','查询漏发','查询 503','成功交付','失败','未决','受理丢失'],completed.map(s=>{
+  const c=s.http.create,q=s.http.query,a=covered(s)
+  return [roundName(s),num(c.scheduled),num(c.sent),num(c.ok),tag(num(c.dropped),c.dropped?'warn':'ok'),num(q.dropped),tag(num(q.status['503']||0),q.status['503']?'warn':'ok'),num(a.delivered),num(a.failed),num(a.pending),num(a.accepted_lost)]
+ }))+call(completed.map(s=>{
+  const c=s.http.create,q=s.http.query
+  return roundName(s)+'实发 '+num(c.sent)+' 单，创建漏发 '+num(c.dropped)+' 单'+(c.skipped.scheduler_late?'（发压调度落后）':'')+'，客户查询 HTTP 503 共 '+num(q.status['503']||0)+' 次'
+ }).join('。')+'。漏发发生在客户端，已受理订单丢失另按任务 ID 核对。两次运行独立计时，受理集与故障时点有差异。',true))
+ if(completed.length)html+=panel('跨站交付与采购成本',table(['轮次','星创成功','Pokoo 成功','星创采购','Pokoo 采购','合计采购','单位成功成本','交付 P95 s','P99 s','429 次数','冷却最小间隔 s'],completed.map(s=>{
+  const a=covered(s),n=a.site_orders,c=a.site_cost
+  return [roundName(s),num(n?n.StarCreate||0:null),num(n?n.Pokoo||0:null),money(c?c.StarCreate||0:null,3),money(c?c.Pokoo||0:null,3),money(a.purchase_mu,3),money(ratio(a.purchase_mu,a.delivered),4),num(timing(s,'delivery_s'),2),num(timing(s,'delivery_s',2),2),num(a.throttled),num(a.cooldown?.find(r=>r.code==='limited/RATE_LIMITED')?.min_s,3)]
+ }))+note('按成功尝试的实际站点归属交付，按全部尝试汇总采购。修复后的跨站交付增加了高价站点的用量，单位成本与交付成功数应同时比较。'))
+
+ if(D.pair){
+  const p=D.pair,x=p.paired
+  html+=panel('同序号订单配对 · 跨适配器改派',
+    stats([['共同请求',num(p.matched_inputs)],['新增交付',num(x.delivered_delta)],['新增采购',money(x.purchase_delta_mu)],
+     ['两次均交付',num(x.shared_successes)],['共同成功单采购差',money(x.shared_purchase_delta_mu,3)],
+     ['拒单至再次发出 P95',num(valid(x.after.switch_to_successful_submit_s?.p95)?1000*x.after.switch_to_successful_submit_s.p95:null,2)+' ms']])+
+    table(['故障标记','配对数','原交付','新交付','增量','原采购','新采购'],Object.entries(p.by_fault).map(([k,v])=>[
+      esc(k),num(v.before.orders),num(v.before.delivered),num(v.after.delivered),num(v.delivered_delta),money(v.before.purchase_mu,3),money(v.after.purchase_mu,3)]))+
+    note('同序号核对计划时间、租户、模型、计费秒数、上游模拟耗时和故障标签。切换耗时从首站确认拒单到另一站发出请求。原先只在两个星创站间切换，修订后优先选择能满足交付时限的另一种适配器。独立反向故障验证另见 reverse 组。'))
+ }
+ for(const [key,id,title] of [['reverse','live','单批拒单保护'],['reverse-repeat','batch0','6 批分开验证']]){
+ const rev=D.capacity?.[key]
+ if(rev)html+=panel('Pokoo 拒单后转星创 · '+title+'　'+chip(S.find(s=>s.id===key+'/'+id),'查看首批'),
+    stats([['拒单后重发',num(rev.pairs)],['保护后直接派星创',num(rev.direct)],['平均解除标记 s',num(rev.marker_removed_s,2)],
+     ['拒单至重发 P50 s',num(rev.switch_s.p50,3)],['P95 s',num(rev.switch_s.p95,3)],['最长 s',num(rev.switch_s.max,3)]])+
+    note('先将星创模拟器标为不可用，再由 Pokoo 明确零成本拒单。切换计时包含人为停站。解除标记的时间相对压测驱动启动计算，不能据此推断正常调度延迟。'))
+ }
+ if(D.recovery['reverse-stale/health.json']){
+    const k=D.recovery['reverse-stale/health.json'],failed=S.filter(s=>s.group==='reverse-stale').reduce((a,s)=>a+(s.http.create?.status?.['503']||0),0)
+    html+=panel('路由健康记录过期　'+chip(S.find(s=>s.group==='reverse-stale'&&s.id.endsWith('/batch3')),'首次 503'),
+      call('关闭 Admin 的分批实验中，路由观测超过 120 秒，'+num(k.n)+' 个版本中仅 '+num(k.fresh)+' 个仍新鲜。'+num(failed)+' 次创建在入库前被拒绝。保留此组作故障证据，另用启用 Admin 的相同分批负载核对切换。',true))
+ }
+ if(D.recovery['save-retry/injection.json']){
+    const p=D.recovery['save-retry/injection.json']
+    html+=panel('保存回执超时后复测　'+chip(S.find(s=>s.group==='save-retry'),'故障注入'),
+      stats([['本地数据库写入尝试',num(p.db_save_calls)],['生成尝试',num(p.attempts)],['有效凭据',num(p.evidence)],['提交事件',num(p.submit_events)],['异常单',num(p.exceptions)]])+
+      note('强制一笔本地受理回执写入延迟并回滚。此项及 faults-retry 为最后补丁复测。两轮长稳和多档升压使用补丁前版本，另用 14 分钟固定档复测补丁。'))
+ }
+ if(!live.length)html=panel('持续稳定性',call('当前快照没有长稳阶段记录。短时实验与虚拟时钟回放均不计入 6 小时要求。',true))
+ for(const s of live){
+  const t=s.http.duration_s??s.progress?.t??s.stats.seconds,a=covered(s)
+  const observed=s.finished&&s.http.elapsed_s>=21600&&s.http.duration_s>=21600
+  const life=s.finished?(observed?tag('已覆盖 6 小时','ok'):tag('未满 6 小时','warn')):tag('快照未完结','warn')
+  const create=s.http.create||s.progress?.cumulative?.create,query=s.http.query||s.progress?.cumulative?.query
+  const first=s.stats.trend[0],last=s.stats.trend.at(-1)
+  html+=panel(roundName(s)+'　'+chip(s)+'　'+life,stats([
+   [s.finished?'输入窗口':'已记录时长',upTime(t)],['创建成功',num(create?.ok)],['查询成功',num(query?.ok)],['期间成功交付',num(s.changes.delivered)],['末次未终态',num(s.last.outstanding)],['首末桶服务 RSS 峰值 MiB',num(first?.[2])+' → '+num(last?.[2])],['Redis 探针异常',num(s.stats.redis_error)],['数据库探针异常',num(s.stats.db_error)],['审计',grade(a)]
+  ])+note('时长只按单次持续负载窗口判断，未完结的记录仅作进度参考。达标时长还需结合实际输入、未决任务、故障恢复与最终对账判断。起止 RSS 受预热、并发与回收时点影响。'))
+ }
+
+ const labels={receipt_loss:'已受理回执丢失',duplicate:'重复投递',storage:'转存写入失败',worker_crash:'Worker 异常退出',redis_down:'Redis 短停',rabbit_down:'RabbitMQ 断连',postgres_disconnect:'数据库连接中断'}
+ const details={down_s:'停机秒数',pid_changed:'进程已变化',new_process:'新进程',consumers_after:'恢复消费者',confirmed:'确认投递',drained:'已排空',tries:'转存尝试',recovered:'已恢复',disconnected:'断开连接',new_worker_connections:'重连 Worker 会话',verified:'核验回执',attached:'补回原单',reason:'未通过原因'}
+ const states={begin:tag('开始'),pass:tag('检查通过','ok'),error:tag('检查失败','bad'),not_executed:tag('未执行','warn')}
+ for(const [path,items] of Object.entries(D.faults)){
+  const ended=items.filter(x=>x.status!=='begin')
+  const rows=items.map(x=>[localStamp(x.at??x.time??x.t),num(x.offset_s,2),esc(labels[x.event]??x.name??x.type??x.fault??x.event??x.action),states[x.status]??esc(x.status??x.result??x.ok),x.status==='begin'?'—':num(x.duration_s??x.elapsed_s??x.elapsed,2),
+   Object.keys(details).filter(key=>x[key]!==undefined).map(key=>details[key]+' '+esc(typeof x[key]==='boolean'?x[key]?'是':'否':x[key])).join(' · ')||'—'])
+  const passed=new Set(Object.keys(labels).filter(k=>{
+   const x=items.filter(i=>i.event===k)
+   return x.length>0&&x.length%2===0&&x.every((i,j)=>i.status===(j%2?'pass':'begin'))
+  }))
+  const missing=Object.keys(labels).filter(k=>!passed.has(k))
+  const warnings=ended.filter(x=>x.status==='error'||x.status==='not_executed')
+  html+=panel('故障记录　'+esc(path),stats([['通过的场景',num(Object.keys(labels).length-missing.length)+' / '+num(Object.keys(labels).length)],['检查通过次数',num(ended.filter(x=>x.status==='pass').length)],['异常或未执行',num(warnings.length)]])+
+  (missing.length?call('未全部通过　'+missing.map(k=>labels[k]).join('、'),true):'')+
+  table(['时点 UTC','起点偏移 s','事件','状态','检查历时 s','证据'],rows)+note('检查历时包含注入、等待与恢复探测。回执丢失通过独立校验后只补报受理，不重发生成。还需核对最终交付及账务。上游 429、拒单见审计组的渠道事件。'))
+ }
+ if(!Object.keys(D.faults).length)html+=call('当前快照没有额外的故障注入日志。已受理、拒单、429 等业务事件见下方审计组。',true)
+ html+=panel('按实验库核验',table(['实验组','核验','订单','成功','失败','取消','未终态','重复扣款','重复生成','受理丢失','单据异常','采购异常','账差 µ¥','冻结残留 µ¥'],books.map(([key,b])=>[
+  `<button class="text-btn" data-book="${esc(key)}">${esc(key)} ↓</button>`,grade(b),...['orders','delivered','failed','canceled','pending','duplicate_capture','duplicate_generation','accepted_lost','bad_order','bad_buy','drift_mu'].map(k=>num(b[k])),num(b.customer_held_mu+b.supplier_held_mu)
+ ]))+note('“已核对”要求原始审计关键字段完整，订单与资金等式成立，未决、遗失、重复、冻结和资金账差等检查为零。交付组另核对持久化回执。业务失败和取消单正常释放也可通过核验。'))
+ const permits=books.filter(([_,b])=>b.attempts>0||b.limits)
+ if(permits.length)html+=panel('查单许可 · 四个硬限窗口复算',table(['实验组','摘要比对','许可条数','账号 / 60 s','Key / 60 s','Key / 1 s','同 Key 同单 / 5 s','最短间隔 s','窗口越界'],permits.map(([k,b])=>{
+  const r=b.limits
+  const limit=(v,max)=>valid(v)?(v>max?tag(num(v)+' / '+num(max),'bad'):num(v)+' / '+num(max)):'—'
+  return [esc(k),r?r.matched?tag('一致','ok'):tag('不一致','bad'):tag('待导出','warn'),num(r?.rows),limit(r?.account_60s,120),limit(r?.key_60s,60),limit(r?.key_1s,10),limit(r?.same_job_5s,1),num(r?.shortest_gap_s,6),r?.violations?tag(num(r.violations),'bad'):num(r?.violations)]
+ }))+note('报告读取 permits.csv.gz，以每次许可时点为右端点，独立二分查找左开右闭窗口，再与 limits.json 逐项比对。斜线左侧为观察峰值，右侧为硬上限。越界计数按窗口分别累计。许可不等于最终送达模拟站的查单次数。没有同 Key 同单的二次许可时不展示最短间隔。'))
+ show('stabilityBody',html)
+}
+function inspectAudit(){
+ const k=$('audit').value,b=A[k]
+ if(!b){show('auditBody','');return}
+ const c=b.counts||{},r=b.receipts
+ let html=`<div class="row"><h3>${esc(k)}　账务与异常明细</h3>${grade(b)}</div>`
+ if(b.alerts.length||b.missing.length)html+=call('需复核　'+esc([...b.alerts,...b.missing].join(' / ')),true)
+ html+=stats([['已下单租户',num(b.tenants)],['使用账号 / 配置',num(c.used_accounts)+' / '+num(c.accounts)],['使用 Key / 配置',num(c.used_keys)+' / '+num(c.credentials)],['采购 / 成功单',money(ratio(b.purchase_mu,b.delivered),4)],['查单 / 受理回执',num(ratio(r?.polls,r?.remote),2)],['转存重试',num(b.transfer_retries)]])
+ html+=table(['账务项目','授权 / 应付','扣款 / 已付','释放','残留冻结','等式差额'],[
+  ['客户',money(b.authorized_mu),money(b.charged_mu),money(b.released_mu),money(b.customer_held_mu,6),money(b.authorized_mu-b.charged_mu-b.released_mu,6)],
+  ['采购',money(b.purchase_mu,4),money(b.supplier_spend_mu,4),'—',money(b.supplier_held_mu,6),money(b.purchase_mu-b.supplier_spend_mu,6)]
+ ])
+ html+=table(['来源','回执总数','已关联','上游孤单','缺回执','重复身份','请求不明','库有未返回','未决尝试','未转存','未释占位','死锁累计'],[['独立对照',...[r?.remote,r?.attached,r?.orphan,r?.missing,r?.duplicates,b.ambiguous_requests,b.unobserved_commit,b.unresolved,b.open_transfers,b.occupied,b.deadlocks].map(v=>num(v))]])
+ if(r)html+=note('模拟器回执场景　'+pairsText(r.scenarios))
+ html+=note('历史异常单　'+((b.exception_cases||[]).map(x=>esc(x.reason)+' × '+num(x.n)+'（未关闭 '+num(x.open)+'）').join('，')||'无')+'。历史记录含已关闭案件，不能用总数推断仍未处理的案件数。')
+ if(b.events?.length)html+=`<details><summary>渠道事件与状态码</summary>${table(['环节','业务状态 / 错误码','次数'],b.events.map(e=>[esc(e.stage),esc(e.code),num(e.n)]))}</details>`
+ show('auditBody',panel('',html))
+}
+stability()
+pick('audit',books.map(([k])=>[k,k]),books.find(([k])=>k==='soak-final')?.[0]||books.at(-1)?.[0])
+$('audit').onchange=inspectAudit
+inspectAudit()
+const axes=[['cpu','Go 服务 CPU','%'],['rss','Go 服务 RSS','MiB'],['active','数据库活跃连接','个'],['lock','等待锁的会话','个'],['redis','Redis PING','ms'],['ready','MQ ready','条'],['outbox','未发布 Outbox','条'],['queue','调度队列','单'],['inflight','生成在途','单'],['outstanding','未终态订单','单'],['due','到期查单','单']]
+const axisNames=Object.fromEntries(axes.map(([k,v])=>[k,v]))
+const stagesMap=new Map(S.map(s=>[s.id,s]))
+pick('stage',S.map(s=>[s.id,s.id+(s.finished?'':' · 未完结')]),S.find(s=>s.id==='new-api1/create500')?.id||S.find(s=>s.id==='base-api1/create500')?.id||S.at(-1)?.id)
+pick('metric',axes.map(([k,v])=>[k,v]),'cpu')
+function inspect(){
+ const s=stagesMap.get($('stage').value)
+ if(!s){show('stageBody',panel('',empty()));return}
+ const h=s.http,r=s.stats,points=r.trend
+ const i=axes.findIndex(([k])=>k===$('metric').value),[,metric,unit]=axes[i]
+ const notes=[],ops=['create','query','cancel'].filter(op=>h[op]?.scheduled)
+ for(const op of ops){
+  let m=h[op]
+  if(m.dropped)notes.push(`${esc(op)} 漏发 ${num(m.dropped)} 次（${pairsText(m.skipped)}），先区分发压限制和服务端错误`)
+  if(m.sent>m.ok)notes.push(`${esc(op)} 响应异常 ${num(m.sent-m.ok)} 次（${pairsText(m.errors)}）`)
+ }
+ if(s.changes.deadlocks>0)notes.push('阶段新增数据库死锁 '+num(s.changes.deadlocks)+' 次')
+ if(r.locks>0)notes.push('锁等待会话采样峰值 '+num(r.locks))
+ if(r.db_error||r.redis_error||r.mq_error)notes.push('存在探针未成功采样的时点，空值不作零处理')
+ const wait=Object.entries(s.runtime).filter(([_,g])=>g.waits>0)
+ if(wait.length)notes.push('连接池空闲连接不足的获取次数　'+wait.map(([n,g])=>esc(n)+' '+num(g.waits)).join('，'))
+ let html=panel(`${esc(s.id)}　${s.finished?tag('采样完成','ok'):tag('未完结','warn')}`,stats([
+  ['阶段时长 s',num(s.elapsed??r.seconds,2)],['服务 CPU 峰值',num(r.cpu,1)+'%'],['服务 RSS 峰值 MiB',num(r.rss_mb,1)],['DB 活跃 / 会话峰值',num(r.db_active)+' / '+num(r.db_sessions)],['锁等待峰值',num(r.locks)],['Redis P95 ms',num(r.redis_p95,3)],['MQ ready 峰值',num(r.ready)]
+ ])+(notes.length?call(notes.join('。')+'。',true):note('已记录的观测点未触发漏发、响应异常、锁等待或探针缺失提示。'))+
+ chart(points.map(p=>num(p[0],r.seconds>50?0:1)+'s'),[{name:metric+' · '+unit,values:points.map(p=>p[i+1])}],unit,3)+
+ note(`原始资源样本 ${num(r.n)} 个。${r.bucket>1?'图中每 '+num(r.bucket)+' 个样本保留各指标最大值。':''}服务 CPU/RSS 为同一时点的 API、Admin、Worker、Transfer 之和，剔除压测器、上游模拟器和数据服务。`))
+ if(ops.length)html+=panel('本阶段 HTTP 与发送器',table(['操作','计划','已发','成功','未发','状态码','异常','发起偏差 P95 ms','P95 ms','P99 ms'],ops.map(op=>{
+   const m=h[op]
+   return [op,num(m.scheduled),num(m.sent),num(m.ok),num(m.dropped),pairsText(m.status),pairsText(m.errors),num(m.start_lag_p95_ms,3),num(m.p95_ms,3),num(m.p99_ms,3)]
+ }))+note(`HTTP 请求并发峰值 ${num(h.peak_http)} / ${num(h.workers)}。目标租户池 ${num(h.tenants)}，最大租户指定占比 ${num(h.heavy_pct)}%（0 为轮转）。种子 ${num(h.seed)}，故障标记 ${esc(h.faults)}。`))
+ html+=`<div class="pair">${panel('进程资源峰值',table(['角色','实例峰值','CPU %','RSS MiB'],Object.entries(r.ps).map(([k,v])=>[esc(k),num(v.n),num(v.cpu,1),num(v.rss_kb/1024,1)]))+
+ table(['容器','平均核心数','峰值 MiB'],Object.entries(r.containers).map(([k,v])=>[esc(k),num(v.cores,2),num(ratio(v.memory,1048576),1)])))}${panel('队列、探针与 Worker',table(['观察项','值'],[
+  ['排队 / 生成在途峰值',num(r.queued)+' / '+num(r.inflight)],['待查 / 转存峰值',num(r.due)+' / '+num(r.transferring)],['Outbox 峰值 / 末值',num(r.outbox)+' / '+num(s.last.outbox)],['未终态峰值 / 末值',num(r.outstanding)+' / '+num(s.last.outstanding)],['Redis P99 / 峰值 ms',num(r.redis_p99,3)+' / '+num(r.redis_ms,3)],['Redis 内存峰值 MiB',num(ratio(r.redis_bytes,1048576),2)],['Redis 成功 / 探针异常',num(r.redis_n)+' / '+num(r.redis_error)],['MQ 成功 / 探针异常',num(r.mq_n)+' / '+num(r.mq_error)],['DB / 进程探针异常',num(r.db_error)+' / '+num(r.ps_error)],['Worker 路由次数变异系数',num(s.worker_cv,3)]
+ ])+note('Worker 各实例路由日志计数　'+pairsText(s.workers)))}</div>`
+ html+=panel('Go 运行时与连接池',table(['角色','进程流数','GC 次数','暂停合计 ms','GC CPU %','堆峰值 MiB','协程峰值','池峰值 / 上限','使用峰值','获取','无空闲','获取均值 µs','取消'],Object.entries(s.runtime).map(([role,g])=>[esc(role),num(g.streams),num(g.gc),num(valid(g.pause_ns)?g.pause_ns/1e6:null,3),num(g.gc_pct,2),num(g.heap/1048576,1),num(g.goroutines),num(g.pool)+' / '+num(g.max),num(g.active),num(g.acquires),num(g.waits),num(g.acquire_us,1),num(g.cancel)]))+note('堆、协程和连接池峰值取单实例最高值。计数取进程窗口增量，GC CPU 为进程启动以来比例的峰值。获取均值包含即时获取，不等同于等待请求的平均排队时间。'))
+ html+=panel('主要 SQL 与最慢样本',table(['语句形状','调用次数','累计 ms','平均 ms','最大 ms'],s.sql.map(q=>[`<pre>${esc(q.shape)}</pre>`,num(q.calls),num(q.total_ms,1),num(q.mean_ms,3),num(q.max_ms,3)]))+note('展示总执行时长前 6 条，并补充已采集语句中单次最大时长前 3 条。仅凭累计时间不能判断锁等待、网络或磁盘因果关系。'))
+ show('stageBody',html)
+}
+$('stage').onchange=inspect
+$('metric').onchange=inspect
+inspect()
+const linkable=Object.values(D.files).some(Boolean)
+show('fileHint',note(linkable?'证据链接限同目录数据包使用。单独收到 HTML 时，请按下列路径在完整数据包中查找原件。':'这是独立报告，图表和审计摘要已内嵌。以下为原始数据目录，复算请使用完整数据包。'))
+function sources(){
+ const search=$('filter').value.trim().toLowerCase()
+ show('files',Object.entries(D.files).filter(([path])=>path.toLowerCase().includes(search)).map(([path,url])=>!url?'<code>'+esc(path)+'</code>':`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(path)} ↗</a>`).join('')||empty('没有匹配的文件'))
+}
+$('filter').oninput=sources
+sources()
+$('commands').textContent=['python3 backend/testkit/capramp/recompute.py .run/cp/results/'+(apiStages[0]?.id||'base-api1/create50')+'/http',
+ ...books.filter(([_,b])=>b.limits).slice(0,1).map(([k])=>'python3 scripts/cap_limits.py .run/cp/results/'+k),
+ ...Object.keys(D.replays).map(m=>'python3 backend/testkit/fleetreplay/recompute.py .run/cp/results/replay/'+m+'.json'),
+ 'python3 scripts/cap_report.py --results .run/cp/results --out .run/cp/results/report.html'].join('\n')
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button')
+ if(t?.dataset.stage){$('stage').value=t.dataset.stage;inspect();$('inspect').scrollIntoView()}
+ if(t?.dataset.book){$('audit').value=t.dataset.book;inspectAudit();$('auditBody').scrollIntoView({block:'center'})}
+})
+function locate(){
+ const id=[...document.querySelectorAll('section')].filter(s=>s.getBoundingClientRect().top<130).at(-1)?.id||'api'
+ document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('current',a.getAttribute('href')==='#'+id))
+}
+window.addEventListener('scroll',locate,{passive:true})
+locate()
+</script>
+</body>
+</html>

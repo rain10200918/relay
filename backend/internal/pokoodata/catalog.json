@@ -1,0 +1,100 @@
+[
+  {
+    "model": "KOKO-seedance-2.6",
+    "modelType": "video",
+    "displayName": "PPseedance-2.6(满血满参)",
+    "currency": "KOKO_POINTS",
+    "billingMode": "PER_REQUEST",
+    "priceUnit": "REQUEST",
+    "pricePoints": 60,
+    "outputCount": 1,
+    "resolutions": [
+      "720p"
+    ],
+    "resolutionPrices": {
+      "720p": 60
+    },
+    "aspectRatios": [
+      "16:9",
+      "9:16",
+      "4:3",
+      "3:4",
+      "1:1",
+      "21:9"
+    ],
+    "maxImages": 30,
+    "maxVideos": 10,
+    "maxAudios": 10,
+    "minDuration": 4,
+    "maxDuration": 30
+  },
+  {
+    "model": "KOKO-seedance-2.5-full",
+    "modelType": "video",
+    "displayName": "Myseedance2.5（满血满参）",
+    "currency": "KOKO_POINTS",
+    "billingMode": "PER_REQUEST",
+    "priceUnit": "REQUEST",
+    "pricePoints": 53,
+    "outputCount": 1,
+    "resolutions": [
+      "720p"
+    ],
+    "resolutionPrices": {
+      "720p": 53
+    },
+    "aspectRatios": [
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4",
+      "21:9"
+    ],
+    "maxImages": 30,
+    "maxVideos": 10,
+    "maxAudios": 10,
+    "minDuration": 5,
+    "maxDuration": 30,
+    "durations": [
+      5,
+      6,
+      8,
+      10,
+      12,
+      15,
+      20,
+      25,
+      30
+    ]
+  },
+  {
+    "model": "KOKO-happywan-FLQZ-720p",
+    "modelType": "video",
+    "displayName": "ZZhappywan-4 (720P)",
+    "currency": "KOKO_POINTS",
+    "billingMode": "PER_REQUEST",
+    "priceUnit": "REQUEST",
+    "pricePoints": 55,
+    "outputCount": 1,
+    "resolutions": [
+      "720p"
+    ],
+    "resolutionPrices": {
+      "720p": 55
+    },
+    "aspectRatios": [
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4",
+      "21:9"
+    ],
+    "maxImages": 50,
+    "maxVideos": 10,
+    "maxAudios": 10,
+    "minDuration": 4,
+    "maxDuration": 45
+  }
+]

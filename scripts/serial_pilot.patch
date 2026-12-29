@@ -1,0 +1,88 @@
+--- a/backend/internal/domain/scheduling/flow.go
++++ b/backend/internal/domain/scheduling/flow.go
+@@ -118,14 +118,3 @@
+ 		return 0
+ 	}
+ }
+-
+-// A price reference cannot create a permit. Do not allow a short-lived
+-// compression of the soft ceiling to bypass the ordinary premium limit.
+-// Under a sustained backlog, missing timestamps or inadequate budget,
+-// retain the existing escape to a healthy, more expensive site.
+-func (o Option) transientPressure(w Window) bool {
+-	if o.Active > 30/max(2, o.Keys) || w.Remaining < 7 || w.WaitMS > 1000 || w.CooldownMS > 0 {
+-		return false
+-	}
+-	return o.Due == 0 || o.FreshDue && o.Due <= min(6, w.Remaining-6)
+-}
+--- a/backend/internal/domain/scheduling/policy.go
++++ b/backend/internal/domain/scheduling/policy.go
+@@ -51,7 +51,6 @@
+ 	SaleMU        int64 `json:"sale_mu"`
+ 	Alias         string
+ 	Keys, Due     int
+-	FreshDue      bool      `json:"fresh_due"`
+ 	History       *Forecast `json:"forecast"`
+ 	Scope         string
+ 	Credential    string
+@@ -106,11 +105,9 @@
+ 				if o.Due == 0 && o.Active-target <= 1 {
+ 					near.record(o.Adapter, o.Cost)
+ 				}
+-				// One or more probes reaching their due time can collapse the
+-				// soft target for a few milliseconds. Keep the price reference
+-				// separate from dispatch capacity during that transient dip.
+-				if o.Due <= 1 && o.Active-target <= 3 ||
+-					policy == "cost" && o.transientPressure(w) {
++				// One poll coming due on a busy account does not signify
++				// a station failure. A backlog of checks disables the hold.
++				if o.Due <= 1 && o.Active-target <= 3 {
+ 					busy.record(o.Adapter, o.Cost)
+ 				}
+ 			}
+--- a/backend/internal/domain/scheduling/spill_test.go
++++ b/backend/internal/domain/scheduling/spill_test.go
+@@ -208,33 +208,3 @@
+ 		}
+ 	}
+ }
+-
+-func TestCostKeepsPriceReferenceAcrossDueBurst(t *testing.T) {
+-	for _, tc := range []struct {
+-		name                string
+-		due, credit, active int
+-		fresh, wantWait     bool
+-	}{
+-		{"one just due", 1, 12, 12, true, true},
+-		{"two just due", 2, 12, 14, true, true},
+-		{"later refill", 0, 12, 14, false, true},
+-		{"sustained backlog", 3, 14, 14, false, false},
+-		{"insufficient budget", 3, 8, 14, true, false},
+-		{"contracted capacity", 2, 14, 18, true, false},
+-	} {
+-		o, w := flowFixture()
+-		o[0].Due, o[0].FreshDue, o[0].Active, o[0].ScopeActive = tc.due, tc.fresh, tc.active, tc.active
+-		w[Source{"a", "a"}] = Window{Remaining: tc.credit, RefillMS: 11000}
+-		o[1].Active, o[1].ScopeActive, o[1].QueueMS = 11, 11, 45000
+-		for _, p := range []string{"cost", "speed", "balanced"} {
+-			got := Rank(p, o, w)
+-			if (len(got) == 0) != (tc.wantWait && p == "cost") {
+-				t.Fatalf("%s %s: got %+v", tc.name, p, got)
+-			}
+-		}
+-		o[1].QueueMS = 180000
+-		if rows := Rank("cost", o, w); len(rows) == 0 || rows[0].Site != "b" {
+-			t.Fatal("price hold outlived hard cutoff")
+-		}
+-	}
+-}
+--- a/backend/internal/repository/execution/smart.go
++++ b/backend/internal/repository/execution/smart.go
+@@ -122,7 +122,6 @@
+        reserve_for(recovery.failover,e.model_id,e.adapter,s.failover_slots) as reserve_max,
+        coalesce(nullif((h.forecast->>'p50')::bigint,0)*1000,12000) service_ms,
+        100 success_pct,pp.due_count due,
+-       coalesce(pp.oldest_due > statement_timestamp()-interval '1 second',false) fresh_due,
+        (select count(*) from provider_credentials z join accounts za on za.id=z.account_id
+         where z.scope_id=c.scope_id and z.enabled and za.enabled) as keys
+     from eligible e join forecasts h using(scope) cross join recovery

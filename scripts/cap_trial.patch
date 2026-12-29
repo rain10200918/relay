@@ -1,0 +1,72 @@
+--- a/backend/internal/repository/execution/smart.go
++++ b/backend/internal/repository/execution/smart.go
+@@ -161,45 +161,40 @@
+       and ev.event_key='submit' and ev.outcome='rejected' and ev.retryable and ev.upstream_id is null
+       and h.state='confirmed' and h.net_mu=0
+     group by ch.code having count(*)>=2
+-), lane_capacity as materialized (
+-    -- One row per enabled credential. Exclude full buckets only after
+-    -- computing the enabled share, just like the account window. Build
+-    -- this independently of the history and tariff joins: a planner that
+-    -- assumes one eligible route must not re-scan keys per forecast.
+-    select c.id as credential_id,ac.alias,s.failover_slots,
+-       k.occupied active,least(q.max_active,k.max_active) as "limit",
+-       q.occupied as scope_active,q.max_active as scope_limit,
+-       count(*) over(partition by c.scope_id) enabled_keys,
+-       pp.due_count due,
+-       coalesce(pp.oldest_due > statement_timestamp()-interval '1 second',false) fresh_due
+-    from provider_credentials c
+-    join accounts ac on ac.id=c.account_id
+-    join provider_scopes s on s.id=c.scope_id
+-    join poll_pressure pp on pp.credential_id=c.id
+-    join quota_buckets q on q.id=s.scope_bucket
+-    join quota_buckets k on k.id=c.key_bucket
+-    where c.enabled and ac.enabled and c.scope_id in (select scope::uuid from eligible)
+-), lanes as materialized (
+-    select e.*,l.alias,l.active,l."limit",l.scope_active,l.scope_limit,l.failover_slots,
+-           l.due,l.fresh_due,l.enabled_keys
+-    from eligible e join lane_capacity l on l.credential_id=e.credential::uuid
+-    where l.active<l."limit" and l.scope_active<l.scope_limit
++), scope_keys as materialized (
++    select c.scope_id,count(*) as enabled_keys
++    from (select distinct scope::uuid as scope_id from eligible) e
++    join provider_credentials c using(scope_id)
++    join accounts a on a.id=c.account_id
++    where c.enabled and a.enabled group by c.scope_id
+ ), reservation_args as materialized (
+-    select distinct model_id,adapter,failover_slots from lanes
++    select distinct e.model_id,e.adapter,s.failover_slots
++    from eligible e join provider_scopes s on s.id=e.scope::uuid
+ ), reservations_by_arg as materialized (
+     select p.*,reserve_for(r.failover,p.model_id,p.adapter,p.failover_slots) as reserve_max
+     from reservation_args p cross join recovery r
+ ), options as (
+-    select e.site,e.model,e.cost,e.version,e.scope,e.credential,e.alias,e.adapter,e.sale_mu,
+-       e.active,e."limit",h.forecast,e.scope_active,e.scope_limit,
++    select e.site,e.model,e.cost,e.version,e.scope,e.credential,ac.alias,e.adapter,e.sale_mu,
++       k.occupied active,least(q.max_active,k.max_active) as "limit",h.forecast,
++       q.occupied as scope_active,q.max_active as scope_limit,
+        recovery.failover,recovery.queue_ms,recovery.deadline_ms,recovery.delivery_ms,
+        coalesce(burst.recent_rejects,0) recent_rejects,coalesce(burst.pending_retries,0) pending_retries,
+        limits.reserve_max,
+        coalesce(nullif((h.forecast->>'p50')::bigint,0)*1000,12000) service_ms,
+-       h.success_pct,e.due,e.fresh_due,e.enabled_keys as keys
+-    from lanes e join forecasts h using(scope) cross join recovery
++       h.success_pct,pp.due_count due,
++       coalesce(pp.oldest_due > statement_timestamp()-interval '1 second',false) fresh_due,
++       sk.enabled_keys as keys
++    from eligible e join forecasts h using(scope) cross join recovery
+     left join burst on burst.site=e.site
++    join provider_scopes s on s.id=e.scope::uuid
++    join accounts ac on ac.id=e.account
++    join provider_credentials c on c.id=e.credential::uuid
++    join scope_keys sk on sk.scope_id=c.scope_id
+     join reservations_by_arg limits on limits.model_id=e.model_id and limits.adapter=e.adapter
+-       and limits.failover_slots=e.failover_slots
++       and limits.failover_slots=s.failover_slots
++    join poll_pressure pp on pp.credential_id=c.id
++    join quota_buckets q on q.id=s.scope_bucket
++    join quota_buckets k on k.id=c.key_bucket
++    where q.occupied<q.max_active and k.occupied<k.max_active
+ )
+ select params,media,manifest,(select json_agg(o) from options o) from eligible limit 1`

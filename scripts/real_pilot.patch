@@ -1,0 +1,89 @@
+--- a/internal/domain/scheduling/policy.go
++++ b/internal/domain/scheduling/policy.go
+@@ -126,11 +126,7 @@
+ 			// At near-identical ETAs avoid a large premium. A material
+ 			// latency gain still wins under the speed policy.
+ 			if mixed && m.Flow && o.Cost/2 >= price {
+-				if o.Cost/4 >= price {
+-					m.Score += min(int64(45000), eta/4)
+-				} else {
+-					m.Score += min(int64(30000), eta/8)
+-				}
++				m.Score += min(int64(30000), eta/8)
+ 			}
+ 		case "balanced":
+ 			// With independently denominated tariffs, relative-to-cheapest
+--- a/internal/domain/scheduling/flow.go
++++ b/internal/domain/scheduling/flow.go
+@@ -18,11 +18,7 @@
+ 	// A cheaper provider may use one or two extra positions out of a
+ 	// healthy burst. Leave at least one spot at 15 for transfer traffic.
+ 	if cheaper && !o.Failover && w.Remaining >= 16 {
+-		burst := min(14, 12+w.Remaining/16)
+-		if w.RefillMS > 0 && w.RefillMS <= 10000 && w.Remaining >= 20 {
+-			burst = 14
+-		}
+-		target = max(target, 2*burst/share)
++		target = max(target, 2*min(14, 12+w.Remaining/16)/share)
+ 	}
+ 	return min(o.Limit, target)
+ }
+--- a/internal/domain/scheduling/inflight.go
++++ b/internal/domain/scheduling/inflight.go
+@@ -101,14 +101,6 @@
+ 	if o.Failover {
+ 		// Even with no burst credit, recovery can use the portion carved
+ 		// out of an already-safe target. Never relax the physical quotas.
+-		// A rejected route disappears from the quote, so the fallback
+-		// can still be carrying a prior low-cost burst. When necessary
+-		// fund one more admission on 30s of probes (3 less one refill).
+-		// Preserve the configured protection, fair share and safety floor.
+-		if o.flowEnabled() && reserve > 0 && o.Active >= normal+reserve &&
+-			w.Remaining >= 12 && w.RefillMS > 0 && w.RefillMS <= 10000 {
+-			reserve = min(protected, 30/max(2, o.Keys)-normal, (w.Remaining-6)/2, o.Active+1-normal)
+-		}
+ 		return min(o.Limit, normal+reserve, o.Active+scopeRoom), reserve
+ 	}
+ 	return min(base, o.Active+max(0, scopeRoom-scopeProtected)), reserve
+--- a/internal/repository/execution/dispatch.go
++++ b/internal/repository/execution/dispatch.go
+@@ -135,16 +135,7 @@
+ 		if errors.Is(err, errWindowFull) && r.adaptive {
+ 			// A full dynamic window for this model must not strand a different
+ 			// model behind it on the fair cursor (e.g. only one accepts 16 s).
+-			// A fixed delay lets later tickets repeatedly take the first slot
+-			// after a completion. Retry older work more often within its
+-			// existing tenant turn. Never reset age on a requeue.
+-			_, err = tx.Exec(ctx, `select enqueue_fair('main',t.id,1,clock_timestamp()+
+-              case when priority_retry(t.id) then interval '80 milliseconds'
+-                   when t.created_at<=statement_timestamp()-interval '60 seconds' then interval '120 milliseconds'
+-                   when t.created_at<=statement_timestamp()-interval '30 seconds' then interval '240 milliseconds'
+-                   when t.created_at<=statement_timestamp()-interval '10 seconds' then interval '350 milliseconds'
+-                   else interval '700 milliseconds' end)
+-              from tasks t where t.id=$1`, order)
++			_, err = tx.Exec(ctx, "select enqueue_fair('main',$1,1,clock_timestamp()+case when priority_retry($1) then interval '120 milliseconds' else interval '350 milliseconds' end)", order)
+ 			return err
+ 		}
+ 		if errors.Is(err, pgx.ErrNoRows) {
+--- a/testkit/fleetreplay/simulation.go
++++ b/testkit/fleetreplay/simulation.go
+@@ -146,19 +146,6 @@
+ 	j.nextDispatch = f.now + 350
+ 	if j.attempts == 1 {
+ 		j.nextDispatch = f.now + 120
+-	}
+-	if !f.old {
+-		age := f.now - j.CreatedMS
+-		switch {
+-		case j.attempts == 1:
+-			j.nextDispatch = f.now + 80
+-		case age >= 60000:
+-			j.nextDispatch = f.now + 120
+-		case age >= 30000:
+-			j.nextDispatch = f.now + 240
+-		case age < 10000:
+-			j.nextDispatch = f.now + 700
+-		}
+ 	}
+ 	f.queue = append(f.queue, j)
+ }

@@ -1,0 +1,24 @@
+{
+  "name": "relay-customer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev",
+    "generate": "nuxt generate",
+    "check": "nuxt typecheck",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "test:browser": "node tests/browser.mjs",
+    "test:dev": "node tests/dev-proxy.mjs"
+  },
+  "dependencies": {
+    "@lucide/vue": "^1.95.0",
+    "nuxt": "^4.7.1",
+    "vue": "^3.5.48",
+    "vue-router": "^5.5.3"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "typescript": "^5.9.3",
+    "vue-tsc": "^3.4.4"
+  }
+}

@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Relay · 视频交付性能验收</title>
+<style>
+:root{--paper:#f7f8f6;--ink:#16272f;--quiet:#53636b;--line:#d8deda;--teal:#006f63;--blue:#165eaf;--old:#98a6b3;--light:#e8f1fd;--warning:#a53a10;--white:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main,header,footer{width:min(1110px,91%);margin:auto}
+a{color:inherit;text-decoration:none}
+a:hover{color:var(--blue)}
+header,.row,nav,.buttons,.brand,.label,.legend{display:flex;align-items:center}
+header,.row{justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{padding:22px 0;border-bottom:1px solid var(--line)}
+.brand{gap:10px;letter-spacing:-.6px;font-size:23px;font-weight:750}
+.brand small{font-weight:500;letter-spacing:1px;border-left:1px solid var(--line);margin-left:5px;padding-left:15px}
+nav{gap:24px;font-size:14px;color:var(--quiet)}
+button,select,summary{font:inherit;cursor:pointer;color:inherit;accent-color:var(--blue)}
+button,select{font-size:14px;min-height:40px;border:1px solid var(--line);background:white;padding:6px 14px;border-radius:6px}
+button:hover,select:hover{border-color:var(--blue)}
+button:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid #438edf;outline-offset:3px}
+button[aria-pressed=true]{color:#fff;border-color:var(--blue);background:var(--blue);font-weight:600}
+.buttons{padding:3px;background:#e9ecee;border-radius:8px;gap:2px}
+.buttons button{border:0;background:none;padding-inline:19px;font-weight:600;white-space:nowrap}
+.buttons button[aria-pressed=true]{background:var(--ink)}
+.buttons button[aria-pressed=false]:hover{color:var(--blue)}
+section{padding:42px 0;border-bottom:1px solid var(--line);scroll-margin-top:6px}
+#summary{padding-top:48px;padding-bottom:30px}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(31px,4vw,47px);letter-spacing:-.055em;line-height:1.2;font-weight:720}
+h2{font-size:clamp(22px,2.5vw,28px);font-weight:700;letter-spacing:-.035em}
+h2 span{display:inline-block;margin-right:12px;font:600 .61em ui-monospace,monospace;color:var(--blue);letter-spacing:0}
+h3{font-size:17px;font-weight:650}
+small,.note,.legend{font-size:13px;color:var(--quiet);line-height:1.75}
+.note{margin:12px 0 0}
+.lead{margin:12px 0 24px;color:var(--quiet)}
+.label{gap:10px;flex-wrap:wrap;font-size:14px}
+.good{color:var(--teal)}
+.bad{color:var(--warning)}
+.muted{color:var(--quiet)}
+.mark{font-size:13px;font-weight:650;white-space:nowrap}
+.mark:before,.legend i{display:inline-block;width:8px;height:8px;margin-right:6px;background:currentColor;border-radius:50%;content:""}
+.legend{gap:18px;flex-wrap:wrap}
+.legend i{border-radius:1px}
+.kpis{display:grid;grid-template-columns:1.08fr 1fr 1fr;background:#132e39;color:white;border-radius:10px;padding:28px 0;margin-top:18px}
+.kpis>div{padding:0 clamp(20px,3vw,38px);min-width:0}
+.kpis>div+div{border-left:1px solid #405861}
+.kpis .metric{color:#cfdee2;font-size:14px}
+.new{display:block;margin:7px 0;font-size:clamp(29px,3.5vw,43px);line-height:1.3;font-weight:600;letter-spacing:-.035em}
+.new small{font-weight:400;margin-left:8px;color:#cfdee2;letter-spacing:0}
+.was{display:flex;flex-wrap:wrap;gap:6px 15px;color:#c6d5db;font-size:14px}
+.kpis .good{color:#86e2c5}.kpis .bad{color:#ffae88}.kpis .muted{color:#c6d5db}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:15px 26px;margin:23px 0 12px}
+.facts b{display:block;font-size:20px;font-weight:620;line-height:1.4;letter-spacing:-.02em}
+.facts b+small{display:block;margin-top:2px}
+.panel{background:white;border:1px solid var(--line);border-radius:9px;margin-top:18px;overflow:hidden}
+.pad{padding:22px 25px}
+.legend,.controls{margin:18px 0 5px}
+.scale,.sample{display:grid;grid-template-columns:104px minmax(90px,1fr) minmax(150px,auto) 100px;align-items:center;gap:14px}
+.scale{font-size:12px;color:var(--quiet);padding-bottom:8px}
+.scale>span:nth-last-child(-n+2),.sample>span{text-align:right}
+.sample{padding:13px 0;border-top:1px solid #e8ebed}
+.sample .pair{font-size:14px;white-space:nowrap}
+.pair strong{font-weight:650;color:var(--blue)}
+.bars{display:flex;gap:5px;flex-direction:column}
+.bars i{height:8px;border-radius:0 3px 3px 0}
+@media(prefers-reduced-motion:no-preference){.bars i{animation:appear .25s ease-out;transform-origin:left}@keyframes appear{from{transform:scaleX(.2)}}}
+.scroll{max-width:100%;overflow:auto;overscroll-behavior-inline:contain}
+table{border-collapse:separate;border-spacing:0;width:100%;text-align:right;white-space:nowrap;font-size:14px}
+th,td{padding:11px 16px;border-bottom:1px solid #e6eaeb;background:white}
+thead th{background:#eef2f4;color:#445763;font-size:13px;font-weight:550}
+tr:last-child td,tr:last-child th{border-bottom:0}
+tbody th{font-weight:500}
+tbody tr:hover>*{background:#f5f8fb}
+tr>*:first-child{text-align:left;position:sticky;left:0;z-index:1}
+.pair{font-variant-numeric:tabular-nums}
+.pair em{color:#6e7e88;font-style:normal;margin:0 6px;font-size:.85em}
+details{margin-top:14px}
+summary{padding:10px 0;color:var(--blue);font-weight:550;width:fit-content}
+summary:hover{text-decoration:underline}
+.notice{background:#edf3f8;color:#2b4963;border-left:3px solid var(--blue);padding:13px 17px;margin-top:16px;overflow-wrap:anywhere;font-size:14px}
+.notice.warn{background:#fff2e8;color:#913708;border-color:#c34c24}
+#trend{margin-top:15px}
+.plot{height:165px;display:flex;align-items:stretch;gap:clamp(2px,.55vw,7px);background:repeating-linear-gradient(to bottom,#dfe6ed 0,#dfe6ed 1px,transparent 1px,transparent 25%);border-bottom:1px solid #acbcc5}
+.plot button{border:0;flex:1;min-height:0;min-width:0;padding:0;display:flex;align-items:flex-end;background:none;border-radius:0}
+.plot button i{display:block;width:100%;background:#9abce2;border-radius:3px 3px 0 0}
+.plot button[aria-pressed=true] i,.plot button:hover i{background:var(--blue)}
+.plot button[aria-pressed=true]{background:#edf4fc}
+.ticks{display:flex;justify-content:space-between;gap:5px;font-size:12px;color:var(--quiet);padding-top:8px}
+#segment{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+#segment .facts{margin:12px 0}
+.compact td,.compact th{padding:9px 12px;font-size:13px}
+footer{padding:25px 0 60px;font-size:13px;color:var(--quiet)}
+[hidden]{display:none!important}
+@media(max-width:760px){
+header{padding:16px 0;gap:10px}
+nav{width:100%;justify-content:space-between;gap:10px;font-size:13px}
+section,#summary{padding:28px 0}
+h1{font-size:31px}
+.kpis{grid-template-columns:1fr;padding:5px 19px;gap:0}
+.kpis>div{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px;padding:14px 0}
+.kpis>div+div{border-left:0;border-top:1px solid #405861}
+.was{grid-column:1/-1;justify-content:space-between;font-size:13px}
+.new{font-size:25px;margin:0}
+.new small{font-size:12px;margin-left:4px}
+.kpis .metric{font-size:13px}
+.facts{grid-template-columns:1fr 1fr;gap:16px}
+.facts b{font-size:18px}
+.pad{padding:16px}
+.scale,.sample{grid-template-columns:72px 1fr auto;gap:5px 10px;font-size:13px}
+.sample .pair{font-size:13px}
+.bars{grid-column:1/-1;grid-row:2}
+.bars i{height:6px}
+.scale{display:none}
+.label{gap:7px}
+th,td{padding:10px 12px}
+.lead{margin-bottom:18px}
+.plot{height:138px}
+}
+@media(max-width:380px){.kpis>div{grid-template-columns:1fr}.new{font-size:23px}.facts b{font-size:16px}}
+@media print{
+body{font-size:12px;background:white}
+main,header,footer{width:auto}nav,.buttons,select,summary{display:none}
+section{padding:18px 0;break-inside:auto}
+details>*{display:block}
+.panel,.kpis,.facts,tr{break-inside:avoid}
+.kpis,button,.bars i,.plot i{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.scroll{overflow:visible}
+th,td,.compact th,.compact td{font-size:9px;padding:4px;white-space:normal;position:static}
+}
+</style>
+</head>
+<body>
+<header>
+ <a class="brand" href="#summary" aria-label="Relay 性能验收">
+  <svg width="28" height="29" viewBox="0 0 28 29" aria-hidden="true"><path d="M2 25V16h5v9zm9 0V9h5v16zm9 0V2h5v23z" fill="#165eaf"/><path d="M0 27h27v2H0z" fill="#16272f"/></svg>
+  Relay <small>工程验收报告</small>
+ </a>
+ <nav aria-label="报告目录"><a href="#steps">阶梯</a><a href="#database">数据库</a><a href="#endurance">长稳</a><a href="#audit">对账</a><a href="#diagnosis">诊断</a></nav>
+</header>
+<main>
+<section id="summary">
+ <div class="row">
+  <h1>视频交付性能验收</h1>
+  <div class="buttons" id="accounts" role="group" aria-label="对照账号规模">
+   <button data-count="50">50 账号</button><button data-count="100">100 账号</button>
+  </div>
+ </div>
+ <p class="lead">星创与 Pokoo 本地模拟器 · 自建 S3 测试桶 · 串行对照</p>
+ <div id="overview" aria-live="polite"></div>
+</section>
+<section id="steps">
+ <div class="row">
+  <h2><span>01</span>阶梯负载下的交付表现</h2>
+  <label class="label">对比指标 <select id="stepMetric"></select></label>
+ </div>
+ <div id="bars"></div>
+ <div id="stepsTable"></div>
+ <p class="note">档内吞吐按这段时间内完成交付的订单计算，可能包含此前档位的订单。排队和采购按本档创建的订单统计，等到终态后复算。各档之间保留积压。</p>
+</section>
+<section id="database">
+ <div class="row">
+  <h2><span>02</span>数据库选路与 Worker 等待</h2>
+  <label class="label">创建负载 <select id="level"></select></label>
+ </div>
+ <div id="profile"></div><div id="dbTable"></div>
+ <p class="note">选路耗时来自 PostgreSQL 语句统计。连接池均值按 Worker 获取连接次数计算，综合等待再计入查单认领和回写前的限流等待。末档监控含排空期。</p>
+ <details open>
+  <summary>发压与接口明细</summary><div id="httpTable"></div>
+  <p class="note">漏发等于计划数减实际发出数。迟发指启动落后计划超过 100 毫秒。窗外发出指超过整档时长后才启动，不能计入该档内的发出速率。</p>
+ </details>
+</section>
+<section id="endurance">
+ <div class="row">
+  <h2><span>03</span>连续满载验证</h2><div id="soakStatus"></div>
+ </div>
+ <div id="soakIntro"></div>
+ <div id="longBody">
+  <div class="panel pad">
+   <div class="row">
+    <label class="label">趋势 <select id="trendMetric"></select></label>
+    <label class="label">窗口 <select id="period"></select></label>
+   </div>
+   <div id="trend"></div><div id="segment" aria-live="polite"></div>
+  </div>
+  <details><summary>展开逐窗发压和交付记录</summary><div id="longTable"></div></details>
+  <details><summary>核对采样与连续性</summary><div id="samples"></div></details>
+ </div>
+</section>
+<section id="audit">
+ <h2><span>04</span>资金、故障切换与文件核验</h2>
+ <div id="auditTable"></div>
+</section>
+<section id="diagnosis">
+ <h2><span>05</span>异常与诊断轮次</h2>
+ <p class="note">诊断轮次单独展示。HTTP 超时后数据库仍可能提交订单，实收订单与客户端成功响应数需要分别核对。</p>
+ <div id="diagnostics"></div>
+</section>
+<footer class="row"><span>离线复算 · 仅适用于本机模拟环境 · 空缺值以横线表示</span><a href="#summary">返回顶部 ↑</a></footer>
+</main>
+<noscript>在浏览器中启用 JavaScript 即可查看离线复算结果。</noscript>
+<script>
+'use strict'
+const DATA=__RELAY_DATA__;
+
+const el=id=>document.getElementById(id)
+const put=(id,html)=>{el(id).innerHTML=html}
+const esc=x=>String(x??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const get=(o,key)=>key.split('.').reduce((p,k)=>p?.[k],o)
+const num=Number.isFinite, dash='—'
+const formatters=new Map()
+function n(x,d=0){
+ if(!num(x))return dash
+ if(!formatters.has(d))formatters.set(d,new Intl.NumberFormat('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d}))
+ return formatters.get(d).format(x)
+}
+const money=x=>num(x)?'¥'+n(x/1e6,6):dash
+const gb=x=>num(x)?n(x/2**30,2)+' GiB':dash
+const unit=(x,u,d=0)=>num(x)?n(x,d)+' '+u:dash
+const add=(items,k)=>items.length&&items.every(v=>num(get(v,k)))?items.reduce((s,v)=>s+get(v,k),0):null
+const tagLabel=t=>({old50:'50 账号 · 优化前',old100:'100 账号 · 优化前',h50:'50 账号 · 优化后',h100:'100 账号 · 优化后',r50:'50 账号 · 两路解码',r100:'100 账号 · 两路解码',soak:'长稳'})[t]||t
+const pair=(a,b,d=0)=>`<span class="pair">${n(a,d)}<em>→</em><strong>${n(b,d)}</strong></span>`
+const facts=items=>'<div class="facts">'+items.map(([k,v])=>`<div><b>${v}</b><small>${esc(k)}</small></div>`).join('')+'</div>'
+const note=t=>'<p class="note">'+esc(t)+'</p>'
+const notice=(t,bad=false)=>`<div class="notice ${bad?'warn':''}">${esc(t)}</div>`
+const labels=(id,list)=>put(id,list.map(([key,title])=>`<option value="${esc(key)}">${esc(title)}</option>`).join(''))
+function table(headers,rows,caption,compact=false){
+ if(!rows.length)return notice('暂无可复算的明细')
+ return `<div class="panel scroll" tabindex="0" role="region" aria-label="${esc(caption)}"><table aria-label="${esc(caption)}" class="${compact?'compact':''}"><thead><tr>${headers.map(k=>'<th scope="col">'+esc(k)+'</th>').join('')}</tr></thead><tbody>${rows.map(([key,...cells])=>'<tr><th scope="row">'+esc(key)+'</th>'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`
+}
+function delta(before,after,up=true){
+ if(!num(before)||!num(after))return dash
+ if(before===after)return '<span class="muted">持平</span>'
+ const diff=after-before
+ const value=before===0?'基线为零':(diff>0?'+':'−')+(Math.abs(diff/before)<.00005?'小于 0.01':n(Math.abs(diff/before)*100,2))+'%'
+ return `<span class="${(diff>0)===up?'good':'bad'}">${value}</span>`
+}
+function status(run){
+ const flags=run?.flags
+ if(!run)return '<span class="mark muted">暂无结果</span>'
+ if(!Array.isArray(flags))return '<span class="mark muted">待验收</span>'
+ return flags.length||run?.continuity?.flags?.length?'<span class="mark bad">未通过</span>':'<span class="mark good">通过</span>'
+}
+function phases(run){
+ return Object.entries(run?.stages||{}).filter(([k])=>k!=='prime').sort((a,b)=>a[1].start-b[1].start)
+}
+const soak=Object.values(DATA).find(run=>run?.continuity)
+let scale=DATA.old100||DATA.r100?100:50, before, after, steps=[]
+function overview(){
+ const a=before?.overall,b=after?.overall
+ const cfg=[['全程交付吞吐','all_qps','单/秒',3,true],['排队 P95','queue.p95','秒',2,false],['采购成本','unit','元/成功单',6,false]]
+ const metrics=cfg.map(([name,key,u,d,up])=>{
+   const x=get(a,key),y=get(b,key)
+   return `<div><span class="metric">${name}</span><strong class="new">${n(y,d)}<small>${u}</small></strong><div class="was"><span>优化前 ${n(x,d)}</span>${delta(x,y,up)}</div></div>`
+ }).join('')
+ const legends=`<div class="row"><h3>${scale} 账号 · 优化后</h3><div class="label">优化前 ${status(before)}　优化后 ${status(after)}</div></div>`
+ const summary=facts([['正式订单',pair(a?.orders,b?.orders)],['成功交付',pair(a?.success,b?.success)],['端到端 P95 · 秒',pair(a?.delivery?.p95,b?.delivery?.p95,2)],['峰值未完成订单',pair(a?.peak_open,b?.peak_open)]])
+ const comparable=before&&after&&steps.length&&steps.every(({a,b})=>a?.fixture&&a.fixture===b?.fixture)
+ const warning=!comparable?notice('缺少成对结果或计划指纹不一致，请勿据此判定优化幅度。',true):
+   (a.orders!==b.orders?notice('两轮实收订单数不同，成本和延迟按各自实收订单计算。请结合发压明细解读。',true):'')
+ put('overview',legends+'<div class="kpis">'+metrics+'</div>'+summary+warning+
+ note('数值按优化前 → 优化后排列，剔除预热单。全程吞吐用成功交付数除以首档开始至末单结束的时间，含排空。排队统计成功订单从创建到最终发出的时间，含拒单切换。单位采购成本含所有尝试的净采购额。'))
+}
+const stepMetrics=[
+ ['window','档内交付 · 单/秒',3,true],['tail','后半档交付 · 单/秒',3,true],['first_send.p95','首次发出 P95 · 秒',2,false],
+ ['queue.p95','排队 P95 · 秒',2,false],['delivery.p95','交付 P95 · 秒',2,false],['transfer.p95','转存 P95 · 秒',2,false],
+ ['unit','采购 · 元/成功单',6,false],['backlog','档末未完成 · 单',0,false],
+ ['metrics.route_ms','选路均值 · 毫秒',3,false],['metrics.combined_avg_ms','综合等待均值 · 毫秒',3,false]
+]
+function chart(){
+ const [key,name,d,up]=stepMetrics.find(m=>m[0]===el('stepMetric').value)||stepMetrics[0]
+ const data=steps.map(({a,b,qps})=>[qps,get(a,key),get(b,key)])
+ const max=Math.max(0,...data.flatMap(r=>r.slice(1)).filter(num))
+ const bar=(v,color)=>`<i style="background:var(--${color});width:${num(v)&&max?100*v/max:0}%"></i>`
+ const rows=data.map(([rate,a,b])=>`<div class="sample"><b>${n(rate)} QPS</b><div class="bars" aria-hidden="true">${bar(a,'old')}${bar(b,'blue')}</div>${pair(a,b,d)}<span>${delta(a,b,up)}</span></div>`).join('')
+ put('bars',rows?`<div class="legend"><span><i style="color:var(--old)"></i>优化前</span><span><i style="color:var(--blue)"></i>优化后</span><span>${esc(name)}</span></div><figure class="panel pad" aria-label="${esc(name)}"><div class="scale"><span>创建目标</span><span>共用零点</span><span>优化前 → 优化后</span><span>变化</span></div>${rows}</figure>`:notice('尚无阶梯结果'))
+}
+function switchScale(next){
+ scale=next
+ before=DATA['old'+scale]
+ after=DATA['h'+scale]??DATA['r'+scale]
+ for(const b of el('accounts').querySelectorAll('button'))b.setAttribute('aria-pressed',String(Number(b.dataset.count)===scale))
+ steps=[...new Set([...phases(before),...phases(after)].map(([k])=>k))].map(k=>{
+   const a=before?.stages?.[k],b=after?.stages?.[k]
+   return {k,a,b,qps:b?.qps??a?.qps}
+ }).sort((x,y)=>x.qps-y.qps)
+ overview()
+ chart()
+ put('stepsTable',table(['创建目标','实收订单','交付成功','排队 P95 秒','交付 P95 秒','采购 元/成功单'],steps.map(({a,b,qps})=>
+   [n(qps)+' QPS',pair(a?.orders,b?.orders),pair(a?.success,b?.success),pair(a?.queue?.p95,b?.queue?.p95,2),pair(a?.delivery?.p95,b?.delivery?.p95,2),pair(a?.unit,b?.unit,6)]),'各档优化前后对照'))
+ const level=el('level').value
+ labels('level',steps.map(({k,qps})=>[k,n(qps)+' QPS']))
+ if(steps.length)el('level').value=steps.some(s=>s.k===level)?level:steps.at(-1).k
+ database()
+ audit()
+}
+function database(){
+ const s=steps.find(it=>it.k===el('level').value)
+ if(!s){put('dbTable',notice('尚无数据库统计'));put('httpTable','');return}
+ const {a,b}=s
+ const defs=[
+  ['选路均值 · 毫秒','route_ms',3],['选路单次最大 · 毫秒','route_max_ms',2],['选路调用次数','route_calls',0,null],
+  ['连接池获取均值 · 毫秒','pool_avg_ms',3],['综合等待均值 · 毫秒','combined_avg_ms',3],
+  ['等待连接次数','pool_waits',0],['获取连接取消次数','pool_canceled',0],['限流等待总计 · 毫秒','gate_ms',1,null],
+  ['PostgreSQL 平均占用核数','pg_mean_cores',2,null],['数据库连接数峰值','session_peak',0,null],
+  ['锁等待峰值','lock_peak',0],['Redis P95 · 毫秒','redis_p95',3],['RabbitMQ 就绪消息峰值','mq_peak',0],
+  ['转存积压峰值 · 单','transfer_peak',0],['应用内存峰值 · MiB','rss_peak_mib',1,null]
+ ]
+ profile()
+ put('dbTable',table(['指标','优化前','优化后','相对变化'],defs.map(([title,k,d,dir])=>{
+  const x=a?.metrics?.[k],y=b?.metrics?.[k]
+  return [title,n(x,d),n(y,d),dir===null?dash:delta(x,y,false)]
+ }),'选路和资源统计'))
+ const rows=[]
+ for(const [op,title] of [['create','创建'],['query','查询']]){
+  for(const [stage,label] of [[a,'优化前'],[b,'优化后']]){
+   const h=stage?.[op]
+   rows.push([title+' · '+label,...['planned','sent','ok','missed','late_100ms','post_window_sent'].map(k=>n(h?.[k])),
+     n(h? h.errors?.timeout??0:null),n(h?.p95_ms,2),n(h?.p99_ms,2)])
+  }
+ }
+ put('httpTable',table(['接口','计划','发出','成功','漏发','迟发','窗外发出','超时','P95 毫秒','P99 毫秒'],rows,'发压和接口耗时',true))
+}
+
+function profile(){
+ const a=before?.overall?.profiling,b=after?.overall?.profiling
+ if(!a&&!b){put('profile','');return}
+ const box=(name,k,d)=>[name,pair(a?.[k],b?.[k],d)]
+ put('profile',facts([box('全程选路均值 · 毫秒','route_ms',3),box('全程取连接均值 · 毫秒','pool_avg_ms',3),box('全程综合等待 · 毫秒','combined_avg_ms',3),box('取连接发生等待 · %','wait_pct',2)])+
+ note('以上为全部正式档位的加权均值。选路监控覆盖 '+n(a?.route_coverage)+' / '+n(a?.stages)+' 档与 '+n(b?.route_coverage)+' / '+n(b?.stages)+' 档。下表随创建负载切换。'))
+}
+const full=soak?.stages?.full
+const continuity=soak?.continuity
+const rawWindows=continuity?.windows||[]
+const merged=new Map((full?.segments||[]).map(r=>[r.start,{...r}]))
+for(const w of rawWindows)merged.set(w.start,{...merged.get(w.start),...w})
+const segments=[...merged.values()].sort((a,b)=>a.start-b.start)
+const elapsed=s=>num(s)?Math.floor(s/3600)+'时'+String(Math.floor(s/60)%60).padStart(2,'0')+'分':dash
+const periodName=w=>elapsed(w.start)+' 至 '+elapsed(w.end??w.start+900)
+const trends=[
+ ['out','窗口交付量','单',0],['queue.p95','排队 P95','秒',2],['transfer.p95','转存 P95','秒',2],
+ ['outstanding','未完成订单','单',0],['backlog','转存中','单',0],['due','待查单','单',0],
+ ['combined','综合等待均值','毫秒',3],['pool','取连接均值','毫秒',3],['redis.p95','Redis P95','毫秒',3],
+ ['rss','应用平均内存','MiB',1],['create.late_100ms','创建迟发','次',0],['query.late_100ms','查询迟发','次',0]
+]
+function drawTrend(){
+ const [k,label,u,d]=trends.find(v=>v[0]===el('trendMetric').value)||trends[0]
+ const vals=segments.map(s=>get(s,k)),max=Math.max(0,...vals.filter(num))
+ const buttons=segments.map((w,i)=>{
+  const value=vals[i],text=periodName(w)+' · '+label+' '+unit(value,u,d)
+  return `<button data-pos="${i}" title="${esc(text)}" aria-label="${esc(text)}"><i style="height:${max&&num(value)?value*100/max:0}%"></i></button>`
+ }).join('')
+ const end=segments.at(-1).end??segments.at(-1).start+900
+ put('trend',`<div class="row"><small>${esc(label)} · 从零起算</small><small>${vals.some(num)?'最高 '+unit(max,u,d):'该指标缺少样本'}</small></div><div class="plot" role="group" aria-label="点击查看对应时间窗">${buttons}</div><div class="ticks">${[0,.25,.5,.75,1].map(f=>'<span>'+elapsed(end*f)+'</span>').join('')}</div>`)
+ selectWindow(Number(el('period').value))
+}
+function selectWindow(i){
+ const w=segments[i]
+ if(!w)return
+ el('period').value=String(i)
+ el('trend').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+ const [key,title,u,d]=trends.find(t=>t[0]===el('trendMetric').value)||trends[0]
+ const rows=['create','query'].map((op,j)=>[j?'查询':'创建',...['planned','sent','http_2xx','missed','late_100ms','timeouts','cross_in','cross_out','post_window_sent'].map(k=>n(w[op]?.[k]))])
+ put('segment',`<div class="row"><h3>${periodName(w)}</h3><strong>${esc(title)}　${unit(get(w,key),u,d)}</strong></div>`+
+  facts([['实收订单',n(w.orders)],['成功交付',n(w.out)],['排队 P95',unit(w.queue?.p95,'秒',2)],['窗末未完成',n(w.outstanding)]])+
+  table(['接口','计划','实发','2xx','漏发','迟发','超时','跨入','跨出','长测窗外'],rows,'本时间窗发压情况',true)+
+  note('每段 15 分钟。计划和漏发按应发时刻归属，实发和 HTTP 状态按启动时刻归属。跨入与跨出只统计内部边界。长测窗外指直到整轮结束后才发出的请求。'))
+}
+function stability(){
+ put('soakStatus',status(soak))
+ el('longBody').hidden=!segments.length
+ const interrupted=DATA.soak?.interrupted?DATA.soak:null
+ const incident=interrupted?notice('首次长测因主机休眠和本地依赖失联中止，未计入验收。创建实发 '+n(interrupted.create.sent)+' 次，收到有效响应 '+n(interrupted.create.ok)+' 次，另有 '+n(interrupted.create.sent-interrupted.create.ok)+' 次结果待核或需回查。'+(interrupted.closed?'已回查，确认其中 '+n(interrupted.ambiguity.committed)+' 次已落单，已完成账本复核。':'故障前末次有效采样仍有 '+n(interrupted.last.outstanding)+' 笔未结束，账本终态尚待核实。'),!interrupted.closed):''
+ if(!full){put('soakIntro',incident+notice('6 小时连续满载尚未完成。该次中断的空档与停压时间均未计入。',true));return}
+ const intro=`<p class="note">创建目标 ${unit(full.qps,'QPS',2)}，发压 ${unit(full.duration/3600,'小时',2)}，共 ${n(segments.length)} 个观察窗口。以下数据独立于上方账号规模切换。</p>`
+ const totals=continuity?.totals
+ const countRows=['create','query'].map((op,j)=>{
+  const h=totals?.[op]??full[op]
+  return [j?'查询':'创建',...['planned','sent','http_2xx','ok','missed','late_100ms','timeouts','post_window_sent'].map(k=>n(h?.[k]))]
+ })
+ const summary=facts([['全程交付 · 单/秒',n(soak.overall?.all_qps,3)],['前 600 秒后交付 · 单/秒',n(full.hot_qps,3)],
+   ['交付 P95 · 秒',n(full.delivery?.p95,2)],['交付 P99 · 秒',n(full.delivery?.p99,2)]])
+ const flags=[...new Set([...(continuity?.flags||[]),...(soak.flags||[])])]
+ put('soakIntro',incident+intro+summary+table(['接口','计划','实发','2xx','有效响应','漏发','迟发','超时','窗外发出'],countRows,'长稳阶段发压合计',true)+
+   (flags.length?notice('未通过项目　'+flags.map(reason).join('、'),true):'')+
+   (!continuity?notice('缺少连续性复算记录。',true):''))
+ if(!segments.length)return
+ labels('trendMetric',trends.map(([k,title,u])=>[k,title+' · '+u]))
+ labels('period',segments.map((w,i)=>[i,periodName(w)]))
+ drawTrend()
+ const packed=h=>['planned','sent','http_2xx'].map(k=>n(h?.[k])).join(' / ')
+ put('longTable',table(['起点','创建计划 / 实发 / 2xx','查询计划 / 实发 / 2xx','交付','排队 P95 秒','转存 P95 秒','未完成','到期查单','综合等待 毫秒'],
+  segments.map(w=>[elapsed(w.start),packed(w.create),packed(w.query),n(w.out),n(w.queue?.p95,2),n(w.transfer?.p95,2),n(w.outstanding),n(w.due),n(w.combined,3)]),'逐窗数据',true))
+ const samples=continuity?.samples||{}
+ const checks=Object.entries(continuity?.checks||{})
+ put('samples',table(['来源','样本','完整样本','最大间隔 秒','间隔阈值 秒'],[['host','主机'],['resources','应用与依赖']].map(([k,title])=>{
+  const m=samples[k];return [title,n(m?.count),n(m?.usable),n(m?.max_gap_s,2),n(m?.gap_limit_s)]
+ }),'监控连续性')+
+  note('含排空期的系统时钟与单调时钟时差为 '+unit(continuity?.clock?.wall_minus_monotonic_s,'秒',3)+'。主机采样的时钟偏移范围为 '+unit(samples.host?.clock_offset_range_s,'秒',3)+'。')+
+  (continuity?.warnings?.length?notice('观察项　'+continuity.warnings.map(reason).join('、')):'')+
+  table(['连续性检查','结果'],checks.map(([k,v])=>[reason(k),v?'<span class="good">符合</span>':'<span class="bad">未符合</span>']),'连续性检查',true))
+}
+function audit(){
+ const runs=[before,after,soak]
+ const right=['核验项','优化前 · '+scale+' 账号','优化后 · '+scale+' 账号','长稳']
+ const row=(name,k,format=n)=>[name,...runs.map(r=>format(get(r,k)))]
+ const bool=v=>typeof v==='boolean'?(v?'符合':'未符合'):dash
+ const zero=v=>num(v)&&v!==0?'<strong class="bad">'+n(v)+'</strong>':n(v)
+ const amount=k=>money(k)
+ const ledger=[
+  ['验收状态',...runs.map(status)],
+  row('实际租户数','audit.tenants'),row('启用账号总数','audit.counts.accounts'),row('实际使用账号数','audit.counts.used_accounts'),
+  row('配置 Key 数','audit.counts.credentials'),row('实际使用 Key 数','audit.counts.used_keys'),
+  row('订单数','audit.orders'),row('成功交付','audit.delivered'),row('失败','audit.failed'),row('未结束','audit.pending',zero),
+  row('客户预冻结','audit.authorized_mu',amount),row('客户扣款','audit.charged_mu',amount),row('客户释放','audit.released_mu',amount),
+  row('客户余额差异','audit.drift_mu',amount),row('客户未释放余额','audit.customer_held_mu',amount),
+  row('订单净采购','audit.purchase_mu',amount),row('资金池净支出','audit.supplier_spend_mu',amount),row('采购未释放余额','audit.supplier_held_mu',amount),
+  row('重复扣款','audit.duplicate_capture',zero),row('重复生成','audit.duplicate_generation',zero),row('已受理丢单','audit.accepted_lost',zero)]
+ const transit=[
+  row('有效跨渠道切换','overall.switches.n'),row('切换 P95 · 秒','overall.switches.p95',v=>n(v,3)),
+  row('触发单侧拒单','overall.rejected_source'),row('路由避开故障源','overall.bypass'),row('应切换未成功','overall.missed_switch',zero),
+  row('双侧拒单','overall.both_rejected'),row('不安全重试','overall.unsafe',zero),row('异常终态','overall.wrong',zero),
+  row('成功单平均查单次数','overall.polls',v=>n(v,2)),row('HTTP 429 次数','audit.throttled'),row('Retry-After 复核','overall.cooldown_ok',bool),
+  row('账号每分钟查单峰值','limits.account_60s'),row('Key 每分钟查单峰值','limits.key_60s'),row('Key 每秒查单峰值','limits.key_1s'),
+  row('同任务最短间隔 · 秒','limits.shortest_gap_s',v=>n(v,3)),row('违反配额次数','limits.violations',zero),
+  row('无许可查单','permit_audit.missing_permits',zero),row('额外查单许可','permit_audit.extra_permits'),row('上游回执数','receipts.remote'),
+  row('未关联回执','receipts.orphan',zero),row('缺失回执','receipts.missing',zero),row('人工关联回执','overall.receipt_recovery')]
+ const media=[
+  row('S3 核验对象数','storage.objects'),row('核验文件合计','storage.bytes',gb),row('留样数','storage.retained'),
+  row('未关联对象','storage.unreferenced',zero),row('转存重试','audit.transfer_retries'),row('未完成转存','audit.open_transfers',zero),
+  row('死锁','audit.deadlocks',zero)]
+ const detail=(title,rows)=>`<details><summary>${title}</summary>${table(right,rows,title)}</details>`
+ put('auditTable',note('总账包括预热订单，金额为模拟结算折算的人民币。切换统计和成功单平均查单次数剔除预热。切换耗时从首次拒单结束计至备用渠道发出。')+
+  table(right,ledger,'客户与采购账本')+detail('查看渠道切换与查单约束',transit)+detail('查看对象存储与异常恢复',media))
+}
+
+function reason(key){
+ const text={
+  unexpected_status:'订单终态偏离预期',unsafe_retry:'不安全重试',missing_failover:'缺少有效切换',double_rejection:'双侧拒单结果不符',
+  retry_after:'冷却时间校验',deadlocks:'数据库死锁',unreferenced_media:'对象未关联',manual_receipt:'人工回执恢复',incomplete_phase:'阶段记录不完整',
+  same_binaries:'与最终阶梯版本一致',same_media:'测试视频一致',same_topology:'账号与服务配置一致',profile:'计划参数匹配',actual_parameters:'实际发压参数匹配',
+  six_hours:'连续发压六小时',wall_clock_stable:'全程时钟偏移',drained:'排空完成',valid_release_times:'发出与结束时间有效',
+  cross_provider_switches:'有跨渠道切换实证',no_missed_switches:'应切换均已成功',no_unsafe_retries:'无不安全重试',correct_outcomes:'订单终态符合预期',
+  all_creates_accounted:'创建计划与订单逐一匹配',host_coverage:'主机监控覆盖',resources_coverage:'服务监控覆盖',
+  host_ordered:'主机时间有序',resources_ordered:'服务时间有序',host_monotonic_recorded:'主机单调时钟已记录',host_clock_stable:'主机时钟偏移',
+  host_partial_samples:'部分主机采样不完整',resources_partial_samples:'部分服务采样不完整',permits_without_receipt_increment:'部分许可未产生回执增量'
+ }
+ const ops={
+  summary_matches:'与发压摘要一致',all_windows_active:'每个窗口均有实发',no_missed:'无漏发',all_2xx:'均返回 2xx',
+  valid_replies:'响应有效',no_timeouts:'无超时',no_post_window_sent:'无总窗外补发',late_100ms:'迟发超过 100 毫秒',
+  internal_boundary:'相邻窗口之间存在跨界发出',missed:'漏发',post_window:'窗外补发',http:'响应异常'
+ }
+ const m=String(key).match(/^(?:(r[1-4]|prime|full|faults)_)?(query|create)_(.+)$/)
+ if(m&&ops[m[3]])return (m[1]?m[1]+' · ':'')+(m[2]==='query'?'查询':'创建')+ops[m[3]]
+ return Object.hasOwn(text,key)?text[key]:String(key)
+}
+function diagnostics(){
+ const runs=Object.entries(DATA).filter(([,run])=>run?.overall&&run?.stages)
+ const extra=runs.filter(([k,r])=>!['old50','old100','h50','h100'].includes(k)&&r!==soak)
+ const rows=runs.map(([k,r])=>{
+   const parts=phases(r).flatMap(([,s])=>[s.create,s.query])
+   const invalid=parts.every(x=>num(x?.sent)&&num(x?.ok))?add(parts,'sent')-add(parts,'ok'):null
+   return [tagLabel(k),status(r),n(add(parts,'missed')),n(add(parts,'post_window_sent')),n(invalid),
+    n(r.overall.ambiguous_commits),n(r.overall.receipt_recovery),n(r.storage?.unreferenced)]
+ })
+ const flagged=runs.filter(([,r])=>r.flags?.length||r.permit_audit?.warnings?.length)
+ const detail=flagged.map(([k,r])=>{
+  const messages=[]
+  if(r.flags?.length)messages.push('未通过项　'+r.flags.map(reason).join('、'))
+  if(r.permit_audit?.warnings?.length)messages.push('观察项　'+r.permit_audit.warnings.map(reason).join('、'))
+  return `<li><b>${esc(tagLabel(k))}</b>　${esc(messages.join('。'))}</li>`
+ }).join('')
+ const stopped=DATA.cpu50
+ const incident=stopped?.interrupted?notice('cpu50 记录为中断试验，已排除在容量对照外。这轮共 '+n(stopped.orders)+' 单，交付 '+n(stopped.delivered)+' 单，客户扣款 '+money(stopped.charged_mu)+'，客户释放 '+money(stopped.released_mu)+'，采购支出 '+money(stopped.purchase_mu)+'。',true):''
+ put('diagnostics',table(['轮次','验收','漏发','窗外发出','响应异常','未观察到的提交','人工关联回执','未关联文件'],rows,'验收与异常明细',true)+
+   note('接口列合计正式档位的创建与查询请求。响应异常为实发数减有效响应数，可能含超时、错误码和无效响应。未观察到的提交表示服务端已落单而客户端未确认。')+
+   (extra.length?note('仅供诊断的轮次　'+extra.map(([k])=>k).join('、')):'')+
+   (detail?'<ul>'+detail+'</ul>':'')+incident)
+}
+labels('stepMetric',stepMetrics)
+el('accounts').addEventListener('click',e=>{
+ const b=e.target.closest('button')
+ if(b)switchScale(Number(b.dataset.count))
+})
+el('level').addEventListener('change',database)
+el('stepMetric').addEventListener('change',chart)
+el('period').addEventListener('change',e=>selectWindow(Number(e.target.value)))
+el('trendMetric').addEventListener('change',drawTrend)
+el('trend').addEventListener('click',e=>{
+ const b=e.target.closest('button')
+ if(b)selectWindow(Number(b.dataset.pos))
+})
+switchScale(scale)
+stability()
+diagnostics()
+</script>
+</body>
+</html>
+

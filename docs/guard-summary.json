@@ -1,0 +1,1641 @@
+{
+  "per_policy_orders": 128,
+  "tenants": 8,
+  "submit_s": 72,
+  "sales_mu_per_second": 500000,
+  "methods": {
+    "switch": "first refusal finished_at to second sent_at, delivered orders",
+    "matched": "same test index and policy, same origin and scenario, switched in both runs",
+    "latency": "created_at through terminal_at on delivered orders",
+    "throughput": "delivered per minute through final terminal order",
+    "redis": "worker Redis socket I/O timeout log lines during the run"
+  },
+  "totals": {
+    "before": {
+      "http_posts": 768,
+      "orders": 384,
+      "delivered": 366,
+      "failed": 18,
+      "charged_mu": 4051500000,
+      "released_mu": 195000000,
+      "purchase_mu": 1208681800,
+      "gross_margin_mu": 2842818200,
+      "duplicate_captures": 0,
+      "duplicate_acceptances": 0,
+      "deadlocks": 0,
+      "pending": 0,
+      "drift_mu": 0,
+      "authorized_mu": 4246500000,
+      "customer_held_mu": 0,
+      "supplier_held_mu": 0,
+      "refund_reviews": 8,
+      "redis_timeouts": 49,
+      "limited": 12,
+      "redis_dispatch": 24,
+      "redis_poll": 25,
+      "two_sites": 100,
+      "attempts": 426,
+      "reserve_used": 0,
+      "reserve_success": 0,
+      "reserve_star": 0,
+      "reserve_pokoo": 0,
+      "wrong_tenant_rejected": 24,
+      "conflicting_replays_rejected": 24
+    },
+    "after": {
+      "http_posts": 768,
+      "orders": 384,
+      "delivered": 366,
+      "failed": 18,
+      "charged_mu": 4051500000,
+      "released_mu": 195000000,
+      "purchase_mu": 1275359800,
+      "gross_margin_mu": 2776140200,
+      "duplicate_captures": 0,
+      "duplicate_acceptances": 0,
+      "deadlocks": 0,
+      "pending": 0,
+      "drift_mu": 0,
+      "authorized_mu": 4246500000,
+      "customer_held_mu": 0,
+      "supplier_held_mu": 0,
+      "refund_reviews": 10,
+      "redis_timeouts": 0,
+      "limited": 12,
+      "redis_dispatch": 0,
+      "redis_poll": 0,
+      "two_sites": 96,
+      "attempts": 429,
+      "reserve_used": 27,
+      "reserve_success": 25,
+      "reserve_star": 23,
+      "reserve_pokoo": 4,
+      "wrong_tenant_rejected": 24,
+      "conflicting_replays_rejected": 24
+    },
+    "switches": {
+      "both": {
+        "eligible_injections": 72,
+        "all": {
+          "n": 47,
+          "before": {
+            "n": 36,
+            "mean": 16.259,
+            "p50": 6.696,
+            "p95": 41.756,
+            "max": 42.528
+          },
+          "after": {
+            "n": 39,
+            "mean": 1.731,
+            "p50": 0.062,
+            "p95": 15.616,
+            "max": 18.078
+          }
+        },
+        "matched": {
+          "n": 28,
+          "before": {
+            "n": 28,
+            "mean": 15.998,
+            "p50": 6.696,
+            "p95": 40.621,
+            "max": 42.528
+          },
+          "after": {
+            "n": 28,
+            "mean": 1.892,
+            "p50": 0.059,
+            "p95": 15.616,
+            "max": 18.078
+          }
+        },
+        "before_only": 8,
+        "after_only": 11,
+        "neither": 25,
+        "faster_matched": 27,
+        "matched_delta_s": {
+          "n": 28,
+          "mean": -14.106,
+          "p50": -6.635,
+          "p95": -0.146,
+          "max": 10.712
+        }
+      },
+      "STC-01": {
+        "eligible_injections": 36,
+        "all": {
+          "n": 17,
+          "before": {
+            "n": 12,
+            "mean": 1.928,
+            "p50": 1.691,
+            "p95": 4.161,
+            "max": 4.161
+          },
+          "after": {
+            "n": 13,
+            "mean": 0.233,
+            "p50": 0.075,
+            "p95": 1.049,
+            "max": 1.049
+          }
+        },
+        "matched": {
+          "n": 8,
+          "before": {
+            "n": 8,
+            "mean": 1.575,
+            "p50": 1.251,
+            "p95": 3.569,
+            "max": 3.569
+          },
+          "after": {
+            "n": 8,
+            "mean": 0.249,
+            "p50": 0.059,
+            "p95": 1.049,
+            "max": 1.049
+          }
+        },
+        "before_only": 4,
+        "after_only": 5,
+        "neither": 19,
+        "faster_matched": 8,
+        "matched_delta_s": {
+          "n": 8,
+          "mean": -1.326,
+          "p50": -0.951,
+          "p95": -0.368,
+          "max": -0.368
+        }
+      },
+      "POK-02": {
+        "eligible_injections": 36,
+        "all": {
+          "n": 30,
+          "before": {
+            "n": 24,
+            "mean": 23.424,
+            "p50": 22.61,
+            "p95": 41.756,
+            "max": 42.528
+          },
+          "after": {
+            "n": 26,
+            "mean": 2.48,
+            "p50": 0.049,
+            "p95": 15.616,
+            "max": 18.078
+          }
+        },
+        "matched": {
+          "n": 20,
+          "before": {
+            "n": 20,
+            "mean": 21.766,
+            "p50": 22.123,
+            "p95": 40.621,
+            "max": 42.528
+          },
+          "after": {
+            "n": 20,
+            "mean": 2.549,
+            "p50": 0.049,
+            "p95": 15.616,
+            "max": 18.078
+          }
+        },
+        "before_only": 4,
+        "after_only": 6,
+        "neither": 6,
+        "faster_matched": 19,
+        "matched_delta_s": {
+          "n": 20,
+          "mean": -19.218,
+          "p50": -20.643,
+          "p95": -0.146,
+          "max": 10.712
+        }
+      }
+    }
+  },
+  "policies": {
+    "cost": {
+      "before": {
+        "http_posts": 256,
+        "orders": 128,
+        "delivered": 122,
+        "failed": 6,
+        "charged_mu": 1350500000,
+        "released_mu": 65000000,
+        "purchase_mu": 398213600,
+        "gross_margin_mu": 952286400,
+        "duplicate_captures": 0,
+        "duplicate_acceptances": 0,
+        "deadlocks": 0,
+        "pending": 0,
+        "drift_mu": 0,
+        "seconds": 136.333,
+        "authorized_mu": 1415500000,
+        "customer_held_mu": 0,
+        "supplier_held_mu": 0,
+        "limited": 4,
+        "min_retry_s": 5.129,
+        "delivered_per_minute": 53.692,
+        "window_per_minute": 56.667,
+        "delivered_in_window": 68,
+        "max_delivered_60s": 93,
+        "peak_outstanding": 64,
+        "polls_per_accepted": 1.96,
+        "wrong_tenant_rejected": 8,
+        "conflicting_replays_rejected": 8,
+        "delivery_s": {
+          "n": 122,
+          "mean": 40.083,
+          "p50": 40.895,
+          "p95": 76.1,
+          "max": 95.849
+        },
+        "wait_s": {
+          "n": 122,
+          "mean": 8.686,
+          "p50": 4.049,
+          "p95": 30.472,
+          "max": 41.131
+        },
+        "transfer_s": {
+          "n": 122,
+          "mean": 2.717,
+          "p50": 2.395,
+          "p95": 6.458,
+          "max": 7.407
+        },
+        "accepted_wait_s": {
+          "n": 122,
+          "mean": 10.611,
+          "p50": 4.523,
+          "p95": 35.265,
+          "max": 52.946
+        },
+        "start": "2026-12-24T09:41:00+08:00",
+        "delivered_by_site": {
+          "POK-02": 65,
+          "STC-01": 57
+        },
+        "redis_timeouts": 10,
+        "redis_dispatch": 5,
+        "redis_poll": 5,
+        "attempts": 141,
+        "two_sites": 32,
+        "reserve_used": 0,
+        "reserve_success": 0,
+        "reserve_star": 0,
+        "reserve_pokoo": 0,
+        "refund_reviews": 2,
+        "all_second_attempts_s": {
+          "n": 13,
+          "mean": 18.286,
+          "p50": 6.564,
+          "p95": 42.528,
+          "max": 42.528
+        },
+        "star_peak": 24,
+        "pokoo_peak": 12
+      },
+      "after": {
+        "http_posts": 256,
+        "orders": 128,
+        "delivered": 122,
+        "failed": 6,
+        "charged_mu": 1350500000,
+        "released_mu": 65000000,
+        "purchase_mu": 413592600,
+        "gross_margin_mu": 936907400,
+        "duplicate_captures": 0,
+        "duplicate_acceptances": 0,
+        "deadlocks": 0,
+        "pending": 0,
+        "drift_mu": 0,
+        "seconds": 134.089,
+        "authorized_mu": 1415500000,
+        "customer_held_mu": 0,
+        "supplier_held_mu": 0,
+        "limited": 4,
+        "min_retry_s": 5.149,
+        "delivered_per_minute": 54.59,
+        "window_per_minute": 65.833,
+        "delivered_in_window": 79,
+        "max_delivered_60s": 88,
+        "peak_outstanding": 60,
+        "polls_per_accepted": 1.865,
+        "wrong_tenant_rejected": 8,
+        "conflicting_replays_rejected": 8,
+        "delivery_s": {
+          "n": 122,
+          "mean": 33.499,
+          "p50": 28.336,
+          "p95": 60.322,
+          "max": 85.574
+        },
+        "wait_s": {
+          "n": 122,
+          "mean": 5.964,
+          "p50": 2.779,
+          "p95": 21.518,
+          "max": 42.269
+        },
+        "transfer_s": {
+          "n": 122,
+          "mean": 1.707,
+          "p50": 0.709,
+          "p95": 5.738,
+          "max": 8.754
+        },
+        "accepted_wait_s": {
+          "n": 122,
+          "mean": 6.005,
+          "p50": 2.779,
+          "p95": 21.518,
+          "max": 42.269
+        },
+        "start": "2026-12-24T10:08:10+08:00",
+        "delivered_by_site": {
+          "POK-02": 68,
+          "STC-01": 54
+        },
+        "redis_timeouts": 0,
+        "redis_dispatch": 0,
+        "redis_poll": 0,
+        "attempts": 145,
+        "two_sites": 29,
+        "reserve_used": 11,
+        "reserve_success": 11,
+        "reserve_star": 10,
+        "reserve_pokoo": 1,
+        "refund_reviews": 4,
+        "all_second_attempts_s": {
+          "n": 17,
+          "mean": 0.233,
+          "p50": 0.052,
+          "p95": 1.962,
+          "max": 1.962
+        },
+        "star_peak": 30,
+        "pokoo_peak": 12
+      },
+      "switches": {
+        "both": {
+          "eligible_injections": 24,
+          "all": {
+            "n": 18,
+            "before": {
+              "n": 11,
+              "mean": 21.284,
+              "p50": 22.123,
+              "p95": 42.528,
+              "max": 42.528
+            },
+            "after": {
+              "n": 15,
+              "mean": 0.246,
+              "p50": 0.049,
+              "p95": 1.962,
+              "max": 1.962
+            }
+          },
+          "matched": {
+            "n": 8,
+            "before": {
+              "n": 8,
+              "mean": 23.198,
+              "p50": 22.123,
+              "p95": 42.528,
+              "max": 42.528
+            },
+            "after": {
+              "n": 8,
+              "mean": 0.17,
+              "p50": 0.042,
+              "p95": 1.049,
+              "max": 1.049
+            }
+          },
+          "before_only": 3,
+          "after_only": 7,
+          "neither": 6,
+          "faster_matched": 8,
+          "matched_delta_s": {
+            "n": 8,
+            "mean": -23.028,
+            "p50": -35.125,
+            "p95": -0.368,
+            "max": -0.368
+          }
+        },
+        "STC-01": {
+          "eligible_injections": 12,
+          "all": {
+            "n": 7,
+            "before": {
+              "n": 4,
+              "mean": 2.254,
+              "p50": 1.821,
+              "p95": 4.161,
+              "max": 4.161
+            },
+            "after": {
+              "n": 5,
+              "mean": 0.273,
+              "p50": 0.089,
+              "p95": 1.049,
+              "max": 1.049
+            }
+          },
+          "matched": {
+            "n": 2,
+            "before": {
+              "n": 2,
+              "mean": 1.116,
+              "p50": 0.41,
+              "p95": 1.821,
+              "max": 1.821
+            },
+            "after": {
+              "n": 2,
+              "mean": 0.546,
+              "p50": 0.042,
+              "p95": 1.049,
+              "max": 1.049
+            }
+          },
+          "before_only": 2,
+          "after_only": 3,
+          "neither": 5,
+          "faster_matched": 2,
+          "matched_delta_s": {
+            "n": 2,
+            "mean": -0.57,
+            "p50": -0.772,
+            "p95": -0.368,
+            "max": -0.368
+          }
+        },
+        "POK-02": {
+          "eligible_injections": 12,
+          "all": {
+            "n": 11,
+            "before": {
+              "n": 7,
+              "mean": 32.158,
+              "p50": 38.062,
+              "p95": 42.528,
+              "max": 42.528
+            },
+            "after": {
+              "n": 10,
+              "mean": 0.233,
+              "p50": 0.038,
+              "p95": 1.962,
+              "max": 1.962
+            }
+          },
+          "matched": {
+            "n": 6,
+            "before": {
+              "n": 6,
+              "mean": 30.559,
+              "p50": 35.203,
+              "p95": 42.528,
+              "max": 42.528
+            },
+            "after": {
+              "n": 6,
+              "mean": 0.045,
+              "p50": 0.03,
+              "p95": 0.077,
+              "max": 0.077
+            }
+          },
+          "before_only": 1,
+          "after_only": 4,
+          "neither": 1,
+          "faster_matched": 6,
+          "matched_delta_s": {
+            "n": 6,
+            "mean": -30.514,
+            "p50": -38.047,
+            "p95": -6.534,
+            "max": -6.534
+          }
+        }
+      }
+    },
+    "speed": {
+      "before": {
+        "http_posts": 256,
+        "orders": 128,
+        "delivered": 122,
+        "failed": 6,
+        "charged_mu": 1350500000,
+        "released_mu": 65000000,
+        "purchase_mu": 408913600,
+        "gross_margin_mu": 941586400,
+        "duplicate_captures": 0,
+        "duplicate_acceptances": 0,
+        "deadlocks": 0,
+        "pending": 0,
+        "drift_mu": 0,
+        "seconds": 135.782,
+        "authorized_mu": 1415500000,
+        "customer_held_mu": 0,
+        "supplier_held_mu": 0,
+        "limited": 4,
+        "min_retry_s": 5.401,
+        "delivered_per_minute": 53.91,
+        "window_per_minute": 61.667,
+        "delivered_in_window": 74,
+        "max_delivered_60s": 85,
+        "peak_outstanding": 57,
+        "polls_per_accepted": 1.865,
+        "wrong_tenant_rejected": 8,
+        "conflicting_replays_rejected": 8,
+        "delivery_s": {
+          "n": 122,
+          "mean": 35.306,
+          "p50": 27.647,
+          "p95": 67.556,
+          "max": 85.544
+        },
+        "wait_s": {
+          "n": 122,
+          "mean": 6.822,
+          "p50": 3.436,
+          "p95": 21.729,
+          "max": 42.429
+        },
+        "transfer_s": {
+          "n": 122,
+          "mean": 1.944,
+          "p50": 1.638,
+          "p95": 5.034,
+          "max": 8.092
+        },
+        "accepted_wait_s": {
+          "n": 122,
+          "mean": 7.655,
+          "p50": 3.657,
+          "p95": 24.456,
+          "max": 42.429
+        },
+        "start": "2026-12-24T09:41:01+08:00",
+        "delivered_by_site": {
+          "POK-02": 68,
+          "STC-01": 54
+        },
+        "redis_timeouts": 29,
+        "redis_dispatch": 15,
+        "redis_poll": 14,
+        "attempts": 141,
+        "two_sites": 39,
+        "reserve_used": 0,
+        "reserve_success": 0,
+        "reserve_star": 0,
+        "reserve_pokoo": 0,
+        "refund_reviews": 3,
+        "all_second_attempts_s": {
+          "n": 13,
+          "mean": 8.375,
+          "p50": 4.904,
+          "p95": 33.035,
+          "max": 33.035
+        },
+        "star_peak": 24,
+        "pokoo_peak": 12
+      },
+      "after": {
+        "http_posts": 256,
+        "orders": 128,
+        "delivered": 122,
+        "failed": 6,
+        "charged_mu": 1350500000,
+        "released_mu": 65000000,
+        "purchase_mu": 434596600,
+        "gross_margin_mu": 915903400,
+        "duplicate_captures": 0,
+        "duplicate_acceptances": 0,
+        "deadlocks": 0,
+        "pending": 0,
+        "drift_mu": 0,
+        "seconds": 137.486,
+        "authorized_mu": 1415500000,
+        "customer_held_mu": 0,
+        "supplier_held_mu": 0,
+        "limited": 4,
+        "min_retry_s": 5.276,
+        "delivered_per_minute": 53.242,
+        "window_per_minute": 63.333,
+        "delivered_in_window": 76,
+        "max_delivered_60s": 86,
+        "peak_outstanding": 61,
+        "polls_per_accepted": 1.833,
+        "wrong_tenant_rejected": 8,
+        "conflicting_replays_rejected": 8,
+        "delivery_s": {
+          "n": 122,
+          "mean": 34.328,
+          "p50": 29.259,
+          "p95": 64.56,
+          "max": 81.763
+        },
+        "wait_s": {
+          "n": 122,
+          "mean": 7.331,
+          "p50": 2.374,
+          "p95": 26.454,
+          "max": 38.882
+        },
+        "transfer_s": {
+          "n": 122,
+          "mean": 1.396,
+          "p50": 0.889,
+          "p95": 4.045,
+          "max": 5.081
+        },
+        "accepted_wait_s": {
+          "n": 122,
+          "mean": 7.604,
+          "p50": 2.8,
+          "p95": 26.736,
+          "max": 38.882
+        },
+        "start": "2026-12-24T10:08:10+08:00",
+        "delivered_by_site": {
+          "POK-02": 72,
+          "STC-01": 50
+        },
+        "redis_timeouts": 0,
+        "redis_dispatch": 0,
+        "redis_poll": 0,
+        "attempts": 140,
+        "two_sites": 35,
+        "reserve_used": 7,
+        "reserve_success": 6,
+        "reserve_star": 5,
+        "reserve_pokoo": 2,
+        "refund_reviews": 3,
+        "all_second_attempts_s": {
+          "n": 12,
+          "mean": 2.747,
+          "p50": 0.075,
+          "p95": 15.616,
+          "max": 15.616
+        },
+        "star_peak": 26,
+        "pokoo_peak": 12
+      },
+      "switches": {
+        "both": {
+          "eligible_injections": 24,
+          "all": {
+            "n": 12,
+            "before": {
+              "n": 11,
+              "mean": 9.169,
+              "p50": 4.904,
+              "p95": 33.035,
+              "max": 33.035
+            },
+            "after": {
+              "n": 10,
+              "mean": 3.28,
+              "p50": 0.075,
+              "p95": 15.616,
+              "max": 15.616
+            }
+          },
+          "matched": {
+            "n": 9,
+            "before": {
+              "n": 9,
+              "mean": 9.776,
+              "p50": 4.904,
+              "p95": 33.035,
+              "max": 33.035
+            },
+            "after": {
+              "n": 9,
+              "mean": 3.636,
+              "p50": 0.417,
+              "p95": 15.616,
+              "max": 15.616
+            }
+          },
+          "before_only": 2,
+          "after_only": 1,
+          "neither": 12,
+          "faster_matched": 8,
+          "matched_delta_s": {
+            "n": 9,
+            "mean": -6.139,
+            "p50": -2.044,
+            "p95": 10.712,
+            "max": 10.712
+          }
+        },
+        "STC-01": {
+          "eligible_injections": 12,
+          "all": {
+            "n": 4,
+            "before": {
+              "n": 3,
+              "mean": 1.257,
+              "p50": 1.251,
+              "p95": 2.101,
+              "max": 2.101
+            },
+            "after": {
+              "n": 3,
+              "mean": 0.183,
+              "p50": 0.075,
+              "p95": 0.417,
+              "max": 0.417
+            }
+          },
+          "matched": {
+            "n": 2,
+            "before": {
+              "n": 2,
+              "mean": 1.676,
+              "p50": 1.251,
+              "p95": 2.101,
+              "max": 2.101
+            },
+            "after": {
+              "n": 2,
+              "mean": 0.237,
+              "p50": 0.057,
+              "p95": 0.417,
+              "max": 0.417
+            }
+          },
+          "before_only": 1,
+          "after_only": 1,
+          "neither": 8,
+          "faster_matched": 2,
+          "matched_delta_s": {
+            "n": 2,
+            "mean": -1.439,
+            "p50": -2.044,
+            "p95": -0.834,
+            "max": -0.834
+          }
+        },
+        "POK-02": {
+          "eligible_injections": 12,
+          "all": {
+            "n": 8,
+            "before": {
+              "n": 8,
+              "mean": 12.136,
+              "p50": 7.049,
+              "p95": 33.035,
+              "max": 33.035
+            },
+            "after": {
+              "n": 7,
+              "mean": 4.607,
+              "p50": 1.603,
+              "p95": 15.616,
+              "max": 15.616
+            }
+          },
+          "matched": {
+            "n": 7,
+            "before": {
+              "n": 7,
+              "mean": 12.09,
+              "p50": 7.049,
+              "p95": 33.035,
+              "max": 33.035
+            },
+            "after": {
+              "n": 7,
+              "mean": 4.607,
+              "p50": 1.603,
+              "p95": 15.616,
+              "max": 15.616
+            }
+          },
+          "before_only": 1,
+          "after_only": 0,
+          "neither": 4,
+          "faster_matched": 6,
+          "matched_delta_s": {
+            "n": 7,
+            "mean": -7.482,
+            "p50": -7.021,
+            "p95": 10.712,
+            "max": 10.712
+          }
+        }
+      }
+    },
+    "balanced": {
+      "before": {
+        "http_posts": 256,
+        "orders": 128,
+        "delivered": 122,
+        "failed": 6,
+        "charged_mu": 1350500000,
+        "released_mu": 65000000,
+        "purchase_mu": 401554600,
+        "gross_margin_mu": 948945400,
+        "duplicate_captures": 0,
+        "duplicate_acceptances": 0,
+        "deadlocks": 0,
+        "pending": 0,
+        "drift_mu": 0,
+        "seconds": 136.044,
+        "authorized_mu": 1415500000,
+        "customer_held_mu": 0,
+        "supplier_held_mu": 0,
+        "limited": 4,
+        "min_retry_s": 5.36,
+        "delivered_per_minute": 53.806,
+        "window_per_minute": 59.167,
+        "delivered_in_window": 71,
+        "max_delivered_60s": 88,
+        "peak_outstanding": 63,
+        "polls_per_accepted": 1.937,
+        "wrong_tenant_rejected": 8,
+        "conflicting_replays_rejected": 8,
+        "delivery_s": {
+          "n": 122,
+          "mean": 38.854,
+          "p50": 34.354,
+          "p95": 78.45,
+          "max": 96.258
+        },
+        "wait_s": {
+          "n": 122,
+          "mean": 7.885,
+          "p50": 3.953,
+          "p95": 22.861,
+          "max": 30.417
+        },
+        "transfer_s": {
+          "n": 122,
+          "mean": 2.206,
+          "p50": 1.731,
+          "p95": 6.071,
+          "max": 6.867
+        },
+        "accepted_wait_s": {
+          "n": 122,
+          "mean": 9.946,
+          "p50": 4.449,
+          "p95": 33.647,
+          "max": 53.227
+        },
+        "start": "2026-12-24T09:41:00+08:00",
+        "delivered_by_site": {
+          "POK-02": 66,
+          "STC-01": 56
+        },
+        "redis_timeouts": 10,
+        "redis_dispatch": 4,
+        "redis_poll": 6,
+        "attempts": 144,
+        "two_sites": 29,
+        "reserve_used": 0,
+        "reserve_success": 0,
+        "reserve_star": 0,
+        "reserve_pokoo": 0,
+        "refund_reviews": 3,
+        "all_second_attempts_s": {
+          "n": 16,
+          "mean": 15.741,
+          "p50": 4.578,
+          "p95": 40.897,
+          "max": 40.897
+        },
+        "star_peak": 24,
+        "pokoo_peak": 12
+      },
+      "after": {
+        "http_posts": 256,
+        "orders": 128,
+        "delivered": 122,
+        "failed": 6,
+        "charged_mu": 1350500000,
+        "released_mu": 65000000,
+        "purchase_mu": 427170600,
+        "gross_margin_mu": 923329400,
+        "duplicate_captures": 0,
+        "duplicate_acceptances": 0,
+        "deadlocks": 0,
+        "pending": 0,
+        "drift_mu": 0,
+        "seconds": 136.765,
+        "authorized_mu": 1415500000,
+        "customer_held_mu": 0,
+        "supplier_held_mu": 0,
+        "limited": 4,
+        "min_retry_s": 5.353,
+        "delivered_per_minute": 53.522,
+        "window_per_minute": 63.333,
+        "delivered_in_window": 76,
+        "max_delivered_60s": 87,
+        "peak_outstanding": 57,
+        "polls_per_accepted": 1.833,
+        "wrong_tenant_rejected": 8,
+        "conflicting_replays_rejected": 8,
+        "delivery_s": {
+          "n": 122,
+          "mean": 33.909,
+          "p50": 27.607,
+          "p95": 63.406,
+          "max": 75.058
+        },
+        "wait_s": {
+          "n": 122,
+          "mean": 6.656,
+          "p50": 3.796,
+          "p95": 21.757,
+          "max": 44.307
+        },
+        "transfer_s": {
+          "n": 122,
+          "mean": 1.6,
+          "p50": 0.938,
+          "p95": 4.088,
+          "max": 8.701
+        },
+        "accepted_wait_s": {
+          "n": 122,
+          "mean": 6.93,
+          "p50": 3.796,
+          "p95": 21.771,
+          "max": 44.307
+        },
+        "start": "2026-12-24T10:08:10+08:00",
+        "delivered_by_site": {
+          "POK-02": 71,
+          "STC-01": 51
+        },
+        "redis_timeouts": 0,
+        "redis_dispatch": 0,
+        "redis_poll": 0,
+        "attempts": 144,
+        "two_sites": 32,
+        "reserve_used": 9,
+        "reserve_success": 8,
+        "reserve_star": 8,
+        "reserve_pokoo": 1,
+        "refund_reviews": 3,
+        "all_second_attempts_s": {
+          "n": 16,
+          "mean": 1.966,
+          "p50": 0.066,
+          "p95": 18.078,
+          "max": 18.078
+        },
+        "star_peak": 28,
+        "pokoo_peak": 13
+      },
+      "switches": {
+        "both": {
+          "eligible_injections": 24,
+          "all": {
+            "n": 17,
+            "before": {
+              "n": 14,
+              "mean": 17.88,
+              "p50": 6.696,
+              "p95": 40.897,
+              "max": 40.897
+            },
+            "after": {
+              "n": 14,
+              "mean": 2.215,
+              "p50": 0.062,
+              "p95": 18.078,
+              "max": 18.078
+            }
+          },
+          "matched": {
+            "n": 11,
+            "before": {
+              "n": 11,
+              "mean": 15.852,
+              "p50": 6.696,
+              "p95": 40.621,
+              "max": 40.621
+            },
+            "after": {
+              "n": 11,
+              "mean": 1.717,
+              "p50": 0.062,
+              "p95": 18.078,
+              "max": 18.078
+            }
+          },
+          "before_only": 3,
+          "after_only": 3,
+          "neither": 7,
+          "faster_matched": 11,
+          "matched_delta_s": {
+            "n": 11,
+            "mean": -14.135,
+            "p50": -4.536,
+            "p95": -0.737,
+            "max": -0.737
+          }
+        },
+        "STC-01": {
+          "eligible_injections": 12,
+          "all": {
+            "n": 6,
+            "before": {
+              "n": 5,
+              "mean": 2.069,
+              "p50": 1.691,
+              "p95": 3.569,
+              "max": 3.569
+            },
+            "after": {
+              "n": 5,
+              "mean": 0.222,
+              "p50": 0.066,
+              "p95": 0.686,
+              "max": 0.686
+            }
+          },
+          "matched": {
+            "n": 4,
+            "before": {
+              "n": 4,
+              "mean": 1.754,
+              "p50": 0.961,
+              "p95": 3.569,
+              "max": 3.569
+            },
+            "after": {
+              "n": 4,
+              "mean": 0.107,
+              "p50": 0.059,
+              "p95": 0.291,
+              "max": 0.291
+            }
+          },
+          "before_only": 1,
+          "after_only": 1,
+          "neither": 6,
+          "faster_matched": 4,
+          "matched_delta_s": {
+            "n": 4,
+            "mean": -1.648,
+            "p50": -1.4,
+            "p95": -0.737,
+            "max": -0.737
+          }
+        },
+        "POK-02": {
+          "eligible_injections": 12,
+          "all": {
+            "n": 11,
+            "before": {
+              "n": 9,
+              "mean": 26.664,
+              "p50": 29.845,
+              "p95": 40.897,
+              "max": 40.897
+            },
+            "after": {
+              "n": 9,
+              "mean": 3.321,
+              "p50": 0.062,
+              "p95": 18.078,
+              "max": 18.078
+            }
+          },
+          "matched": {
+            "n": 7,
+            "before": {
+              "n": 7,
+              "mean": 23.907,
+              "p50": 26.613,
+              "p95": 40.621,
+              "max": 40.621
+            },
+            "after": {
+              "n": 7,
+              "mean": 2.637,
+              "p50": 0.062,
+              "p95": 18.078,
+              "max": 18.078
+            }
+          },
+          "before_only": 2,
+          "after_only": 2,
+          "neither": 1,
+          "faster_matched": 7,
+          "matched_delta_s": {
+            "n": 7,
+            "mean": -21.27,
+            "p50": -26.487,
+            "p95": -3.649,
+            "max": -3.649
+          }
+        }
+      }
+    }
+  },
+  "solo": {
+    "STC-01": {
+      "cost": {
+        "before": {
+          "orders": 56,
+          "delivered": 54,
+          "failed": 2,
+          "seconds": 133.416,
+          "delivered_per_minute": 24.285,
+          "purchase_mu": 33451000,
+          "charged_mu": 607500000,
+          "released_mu": 22500000,
+          "wait_s": {
+            "n": 56,
+            "mean": 14.959,
+            "p50": 6.526,
+            "p95": 49.033,
+            "p99": 50.5,
+            "max": 50.5
+          },
+          "delivery_s": {
+            "n": 54,
+            "mean": 58.814,
+            "p50": 47.751,
+            "p95": 91.928,
+            "p99": 93.338,
+            "max": 93.338
+          },
+          "polls": 168,
+          "redis_delta": {
+            "total_connections_received": 11,
+            "total_commands_processed": 174198,
+            "rejected_connections": 0,
+            "eval": 0,
+            "evalsha": 20825,
+            "info": 1,
+            "restarted": false,
+            "counters_reset": false
+          },
+          "redis_timeouts": 0,
+          "replayed_503": 0
+        },
+        "after": {
+          "orders": 56,
+          "delivered": 54,
+          "failed": 2,
+          "seconds": 133.12,
+          "delivered_per_minute": 24.339,
+          "purchase_mu": 33451000,
+          "charged_mu": 607500000,
+          "released_mu": 22500000,
+          "wait_s": {
+            "n": 56,
+            "mean": 14.503,
+            "p50": 4.929,
+            "p95": 50.263,
+            "p99": 69.426,
+            "max": 69.426
+          },
+          "delivery_s": {
+            "n": 54,
+            "mean": 57.623,
+            "p50": 47.968,
+            "p95": 93.037,
+            "p99": 112.211,
+            "max": 112.211
+          },
+          "polls": 168,
+          "redis_delta": {
+            "total_connections_received": 6,
+            "total_commands_processed": 131989,
+            "rejected_connections": 0,
+            "eval": 0,
+            "evalsha": 16132,
+            "info": 1,
+            "restarted": false,
+            "counters_reset": false
+          },
+          "redis_timeouts": 0,
+          "replayed_503": 0
+        }
+      },
+      "speed": {
+        "before": {
+          "orders": 56,
+          "delivered": 54,
+          "failed": 2,
+          "seconds": 132.116,
+          "delivered_per_minute": 24.524,
+          "purchase_mu": 33451000,
+          "charged_mu": 607500000,
+          "released_mu": 22500000,
+          "wait_s": {
+            "n": 56,
+            "mean": 14.259,
+            "p50": 4.542,
+            "p95": 47.551,
+            "p99": 57.254,
+            "max": 57.254
+          },
+          "delivery_s": {
+            "n": 54,
+            "mean": 57.963,
+            "p50": 47.438,
+            "p95": 91.029,
+            "p99": 101.202,
+            "max": 101.202
+          },
+          "polls": 168,
+          "redis_delta": {
+            "total_connections_received": 5,
+            "total_commands_processed": 171478,
+            "rejected_connections": 0,
+            "eval": 0,
+            "evalsha": 20513,
+            "info": 1,
+            "restarted": false,
+            "counters_reset": false
+          },
+          "redis_timeouts": 0,
+          "replayed_503": 0
+        },
+        "after": {
+          "orders": 56,
+          "delivered": 54,
+          "failed": 2,
+          "seconds": 134.92,
+          "delivered_per_minute": 24.014,
+          "purchase_mu": 33451000,
+          "charged_mu": 607500000,
+          "released_mu": 22500000,
+          "wait_s": {
+            "n": 56,
+            "mean": 15.065,
+            "p50": 6.663,
+            "p95": 49.45,
+            "p99": 59.491,
+            "max": 59.491
+          },
+          "delivery_s": {
+            "n": 54,
+            "mean": 57.652,
+            "p50": 49.693,
+            "p95": 84.514,
+            "p99": 102.329,
+            "max": 102.329
+          },
+          "polls": 168,
+          "redis_delta": {
+            "total_connections_received": 8,
+            "total_commands_processed": 133996,
+            "rejected_connections": 0,
+            "eval": 0,
+            "evalsha": 16390,
+            "info": 1,
+            "restarted": false,
+            "counters_reset": false
+          },
+          "redis_timeouts": 0,
+          "replayed_503": 0
+        }
+      },
+      "balanced": {
+        "before": {
+          "orders": 56,
+          "delivered": 54,
+          "failed": 2,
+          "seconds": 133.765,
+          "delivered_per_minute": 24.222,
+          "purchase_mu": 33451000,
+          "charged_mu": 607500000,
+          "released_mu": 22500000,
+          "wait_s": {
+            "n": 56,
+            "mean": 14.531,
+            "p50": 3.889,
+            "p95": 48.743,
+            "p99": 57.07,
+            "max": 57.07
+          },
+          "delivery_s": {
+            "n": 54,
+            "mean": 58.196,
+            "p50": 47.193,
+            "p95": 91.74,
+            "p99": 100.662,
+            "max": 100.662
+          },
+          "polls": 168,
+          "redis_delta": {
+            "total_connections_received": 2,
+            "total_commands_processed": 174428,
+            "rejected_connections": 0,
+            "eval": 0,
+            "evalsha": 20808,
+            "info": 1,
+            "restarted": false,
+            "counters_reset": false
+          },
+          "redis_timeouts": 0,
+          "replayed_503": 0
+        },
+        "after": {
+          "orders": 56,
+          "delivered": 54,
+          "failed": 2,
+          "seconds": 133.634,
+          "delivered_per_minute": 24.245,
+          "purchase_mu": 33451000,
+          "charged_mu": 607500000,
+          "released_mu": 22500000,
+          "wait_s": {
+            "n": 56,
+            "mean": 14.491,
+            "p50": 4.738,
+            "p95": 67.143,
+            "p99": 70.649,
+            "max": 70.649
+          },
+          "delivery_s": {
+            "n": 54,
+            "mean": 56.896,
+            "p50": 46.808,
+            "p95": 110.268,
+            "p99": 113.569,
+            "max": 113.569
+          },
+          "polls": 168,
+          "redis_delta": {
+            "total_connections_received": 6,
+            "total_commands_processed": 133151,
+            "rejected_connections": 0,
+            "eval": 0,
+            "evalsha": 16249,
+            "info": 1,
+            "restarted": false,
+            "counters_reset": false
+          },
+          "redis_timeouts": 0,
+          "replayed_503": 0
+        }
+      }
+    },
+    "POK-02": {
+      "cost": {
+        "before": {
+          "orders": 56,
+          "delivered": 54,
+          "failed": 2,
+          "seconds": 75.022,
+          "delivered_per_minute": 43.187,
+          "purchase_mu": 302700000,
+          "charged_mu": 607500000,
+          "released_mu": 22500000,
+          "wait_s": {
+            "n": 56,
+            "mean": 4.33,
+            "p50": 3.274,
+            "p95": 13.248,
+            "p99": 19.37,
+            "max": 19.37
+          },
+          "delivery_s": {
+            "n": 54,
+            "mean": 17.117,
+            "p50": 16.33,
+            "p95": 25.578,
+            "p99": 31.922,
+            "max": 31.922
+          },
+          "polls": 58,
+          "redis_delta": {
+            "total_connections_received": 1,
+            "total_commands_processed": 108524,
+            "rejected_connections": 0,
+            "eval": 0,
+            "evalsha": 12363,
+            "info": 1,
+            "restarted": false,
+            "counters_reset": false
+          },
+          "redis_timeouts": 0,
+          "replayed_503": 0
+        },
+        "after": {
+          "orders": 56,
+          "delivered": 54,
+          "failed": 2,
+          "seconds": 77.13,
+          "delivered_per_minute": 42.007,
+          "purchase_mu": 302700000,
+          "charged_mu": 607500000,
+          "released_mu": 22500000,
+          "wait_s": {
+            "n": 56,
+            "mean": 4.861,
+            "p50": 2.927,
+            "p95": 14.838,
+            "p99": 24.111,
+            "max": 24.111
+          },
+          "delivery_s": {
+            "n": 54,
+            "mean": 18.08,
+            "p50": 17.636,
+            "p95": 27.984,
+            "p99": 36.781,
+            "max": 36.781
+          },
+          "polls": 58,
+          "redis_delta": {
+            "total_connections_received": 3,
+            "total_commands_processed": 78621,
+            "rejected_connections": 0,
+            "eval": 0,
+            "evalsha": 9185,
+            "info": 1,
+            "restarted": false,
+            "counters_reset": false
+          },
+          "redis_timeouts": 0,
+          "replayed_503": 0
+        }
+      },
+      "speed": {
+        "before": {
+          "orders": 56,
+          "delivered": 54,
+          "failed": 2,
+          "seconds": 77.856,
+          "delivered_per_minute": 41.616,
+          "purchase_mu": 302700000,
+          "charged_mu": 607500000,
+          "released_mu": 22500000,
+          "wait_s": {
+            "n": 56,
+            "mean": 4.494,
+            "p50": 2.848,
+            "p95": 12.966,
+            "p99": 15.489,
+            "max": 15.489
+          },
+          "delivery_s": {
+            "n": 54,
+            "mean": 17.597,
+            "p50": 15.578,
+            "p95": 27.763,
+            "p99": 30.916,
+            "max": 30.916
+          },
+          "polls": 58,
+          "redis_delta": {
+            "total_connections_received": 1,
+            "total_commands_processed": 112377,
+            "rejected_connections": 0,
+            "eval": 0,
+            "evalsha": 12848,
+            "info": 1,
+            "restarted": false,
+            "counters_reset": false
+          },
+          "redis_timeouts": 0,
+          "replayed_503": 0
+        },
+        "after": {
+          "orders": 56,
+          "delivered": 54,
+          "failed": 2,
+          "seconds": 76.543,
+          "delivered_per_minute": 42.329,
+          "purchase_mu": 302700000,
+          "charged_mu": 607500000,
+          "released_mu": 22500000,
+          "wait_s": {
+            "n": 56,
+            "mean": 4.263,
+            "p50": 2.714,
+            "p95": 13.194,
+            "p99": 13.322,
+            "max": 13.322
+          },
+          "delivery_s": {
+            "n": 54,
+            "mean": 17.334,
+            "p50": 16.35,
+            "p95": 26.473,
+            "p99": 26.583,
+            "max": 26.583
+          },
+          "polls": 58,
+          "redis_delta": {
+            "total_connections_received": 1,
+            "total_commands_processed": 78005,
+            "rejected_connections": 0,
+            "eval": 0,
+            "evalsha": 9112,
+            "info": 1,
+            "restarted": false,
+            "counters_reset": false
+          },
+          "redis_timeouts": 0,
+          "replayed_503": 0
+        }
+      },
+      "balanced": {
+        "before": {
+          "orders": 56,
+          "delivered": 54,
+          "failed": 2,
+          "seconds": 77.989,
+          "delivered_per_minute": 41.544,
+          "purchase_mu": 302700000,
+          "charged_mu": 607500000,
+          "released_mu": 22500000,
+          "wait_s": {
+            "n": 56,
+            "mean": 5.4,
+            "p50": 5.196,
+            "p95": 15.121,
+            "p99": 35.261,
+            "max": 35.261
+          },
+          "delivery_s": {
+            "n": 54,
+            "mean": 18.612,
+            "p50": 18.086,
+            "p95": 27.925,
+            "p99": 47.889,
+            "max": 47.889
+          },
+          "polls": 58,
+          "redis_delta": {
+            "total_connections_received": 1,
+            "total_commands_processed": 112240,
+            "rejected_connections": 0,
+            "eval": 0,
+            "evalsha": 12859,
+            "info": 1,
+            "restarted": false,
+            "counters_reset": false
+          },
+          "redis_timeouts": 0,
+          "replayed_503": 0
+        },
+        "after": {
+          "orders": 56,
+          "delivered": 54,
+          "failed": 2,
+          "seconds": 75.912,
+          "delivered_per_minute": 42.681,
+          "purchase_mu": 302700000,
+          "charged_mu": 607500000,
+          "released_mu": 22500000,
+          "wait_s": {
+            "n": 56,
+            "mean": 4.358,
+            "p50": 3.029,
+            "p95": 13.122,
+            "p99": 17.105,
+            "max": 17.105
+          },
+          "delivery_s": {
+            "n": 54,
+            "mean": 17.783,
+            "p50": 16.044,
+            "p95": 27.322,
+            "p99": 31.668,
+            "max": 31.668
+          },
+          "polls": 58,
+          "redis_delta": {
+            "total_connections_received": 3,
+            "total_commands_processed": 78066,
+            "rejected_connections": 0,
+            "eval": 0,
+            "evalsha": 9109,
+            "info": 1,
+            "restarted": false,
+            "counters_reset": false
+          },
+          "redis_timeouts": 0,
+          "replayed_503": 0
+        }
+      }
+    }
+  }
+}

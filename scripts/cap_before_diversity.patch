@@ -1,0 +1,162 @@
+--- a/backend/internal/repository/execution/smart.go
++++ b/backend/internal/repository/execution/smart.go
+@@ -133,10 +133,6 @@
+       ) h
+ ), recovery as materialized (
+     select priority_retry($1) as failover,
+-      (select ch.adapter from attempts a join accounts ac on ac.id=a.account_id
+-       join channels ch on ch.id=ac.channel_id
+-       where a.task_id=t.id and a.state='rejected' and a.upstream_id is null
+-       order by a.attempt_no desc limit 1) rejected_adapter,
+       greatest(0,floor(extract(epoch from t.deadline-statement_timestamp())*1000)::bigint) delivery_ms,
+       greatest(0,floor(extract(epoch from statement_timestamp()-t.created_at)*1000)::bigint) queue_ms,
+       greatest(0,floor(extract(epoch from least(t.deadline,t.queue_deadline)-statement_timestamp())*1000)::bigint) deadline_ms
+@@ -196,7 +192,7 @@
+ ), options as (
+     select e.site,e.model,e.cost,e.version,e.scope,e.credential,e.alias,e.adapter,e.sale_mu,
+        e.active,e."limit",h.forecast,e.scope_active,e.scope_limit,
+-       recovery.failover,recovery.rejected_adapter,recovery.queue_ms,recovery.deadline_ms,recovery.delivery_ms,
++       recovery.failover,recovery.queue_ms,recovery.deadline_ms,recovery.delivery_ms,
+        coalesce(burst.recent_rejects,0) recent_rejects,coalesce(burst.pending_retries,0) pending_retries,
+        limits.reserve_max,
+        coalesce(nullif((h.forecast->>'p50')::bigint,0)*1000,12000) service_ms,
+--- a/backend/internal/repository/execution/recovery_postgres_test.go
++++ b/backend/internal/repository/execution/recovery_postgres_test.go
+@@ -97,7 +97,7 @@
+ 		scopes := []string{src.Scope}
+ 		route, _, cost, _, err := s.choose(ctx, tx, order, scopes)
+ 		if err != nil || route.Source != src || cost != 6000000 || len(route.Candidates) != 1 ||
+-			!route.Candidates[0].Metrics.Failover || route.Candidates[0].Metrics.RejectedAdapter != "starcreate" || route.Candidates[0].Metrics.Target != 15 {
++			!route.Candidates[0].Metrics.Failover || route.Candidates[0].Metrics.Target != 15 {
+ 			t.Fatalf("expected recovery slot: %+v, %v", route, err)
+ 		}
+ 		if _, err = tx.Exec(ctx, "update provider_scopes set failover_slots=0 where provider_code='pokoo'"); err != nil {
+--- a/backend/internal/domain/scheduling/calibration_test.go
++++ b/backend/internal/domain/scheduling/calibration_test.go
+@@ -166,35 +166,3 @@
+ 		t.Fatalf("suppressed multiple independent alternatives: %d", n)
+ 	}
+ }
+-
+-func TestLastRetryUsesDifferentAdapterWhenViable(t *testing.T) {
+-	for _, policy := range []string{"speed", "balanced", "cost"} {
+-		o, w := readyOptions()
+-		for i := range o {
+-			o[i].Failover = true
+-			o[i].RejectedAdapter = "a"
+-		}
+-		if got := Rank(policy, o, w); len(got) != 1 || got[0].Adapter != "b" || got[0].Metrics.RejectedAdapter != "a" {
+-			t.Fatalf("%s: expected independent outlet: %+v", policy, got)
+-		}
+-		w[Source{"b", "b"}] = Window{Remaining: 60, CooldownMS: 9000}
+-		if got := Rank(policy, o, w); len(got) != 1 || got[0].Adapter != "a" {
+-			t.Fatalf("%s: cannot override cooldown", policy)
+-		}
+-		w[Source{"b", "b"}] = Window{Remaining: 60}
+-		o[1].History = &Forecast{P50: 300, P90: 550, P95: 600, Samples: 25}
+-		for i := range o {
+-			o[i].DeliveryMS = 230000
+-		}
+-		if got := Rank(policy, o, w); len(got) != 1 || got[0].Adapter != "a" {
+-			t.Fatalf("%s: late alternative must not displace on-time fallback: %+v", policy, got)
+-		}
+-		for i := range o {
+-			o[i].Failover = false
+-			o[i].DeliveryMS = 3600000
+-		}
+-		if got := Rank(policy, o, w); len(got) != 2 || got[0].Adapter != "a" || got[0].Metrics.RejectedAdapter != "" {
+-			t.Fatalf("%s: ordinary ranking changed: %+v", policy, got)
+-		}
+-	}
+-}
+--- a/backend/internal/domain/scheduling/policy.go
++++ b/backend/internal/domain/scheduling/policy.go
+@@ -27,7 +27,6 @@
+ 	NormalTarget     int       `json:"normal_target"`
+ 	Reserve          int       `json:"reserve"`
+ 	Failover         bool      `json:"failover"`
+-	RejectedAdapter  string    `json:"rejected_adapter,omitempty"`
+ 	ScopeActive      int       `json:"scope_active"`
+ 	ScopeLimit       int       `json:"scope_limit"`
+ 	QueueMS          int64     `json:"queue_ms,omitempty"`
+@@ -44,28 +43,27 @@
+ 
+ type Option struct {
+ 	Candidate
+-	Adapter         string
+-	RejectedAdapter string `json:"rejected_adapter"`
+-	RecentRejects   int    `json:"recent_rejects"`
+-	PendingRetries  int    `json:"pending_retries"`
+-	DeliveryMS      int64  `json:"delivery_ms"`
+-	QueueMS         int64  `json:"queue_ms"`
+-	DeadlineMS      int64  `json:"deadline_ms"`
+-	ScopeActive     int    `json:"scope_active"`
+-	ScopeLimit      int    `json:"scope_limit"`
+-	ReserveMax      int    `json:"reserve_max"`
+-	Failover        bool   `json:"failover"`
+-	SaleMU          int64  `json:"sale_mu"`
+-	Alias           string
+-	Keys, Due       int
+-	FreshDue        bool      `json:"fresh_due"`
+-	History         *Forecast `json:"forecast"`
+-	Scope           string
+-	Credential      string
+-	Version         string
+-	Active, Limit   int
+-	ServiceMS       int64 `json:"service_ms"`
+-	SuccessPct      int   `json:"success_pct"`
++	Adapter        string
++	RecentRejects  int   `json:"recent_rejects"`
++	PendingRetries int   `json:"pending_retries"`
++	DeliveryMS     int64 `json:"delivery_ms"`
++	QueueMS        int64 `json:"queue_ms"`
++	DeadlineMS     int64 `json:"deadline_ms"`
++	ScopeActive    int   `json:"scope_active"`
++	ScopeLimit     int   `json:"scope_limit"`
++	ReserveMax     int   `json:"reserve_max"`
++	Failover       bool  `json:"failover"`
++	SaleMU         int64 `json:"sale_mu"`
++	Alias          string
++	Keys, Due      int
++	FreshDue       bool      `json:"fresh_due"`
++	History        *Forecast `json:"forecast"`
++	Scope          string
++	Credential     string
++	Version        string
++	Active, Limit  int
++	ServiceMS      int64 `json:"service_ms"`
++	SuccessPct     int   `json:"success_pct"`
+ }
+ 
+ // Rank computes a soft ceiling first. A shrinking target never cancels a
+@@ -142,9 +140,6 @@
+ 			o.Metrics.PollReserve = reservedPolls
+ 			o.Metrics.DeliveryMS = o.DeliveryMS
+ 		}
+-		if o.Failover {
+-			o.Metrics.RejectedAdapter = o.RejectedAdapter
+-		}
+ 		o.Metrics.ShortReserve = short
+ 		if len(available) == 0 {
+ 			price, eta = o.Cost, d
+@@ -160,18 +155,9 @@
+ 	// Only exclude a route over its delivery budget if an eligible
+ 	// alternative is expected to finish within it.
+ 	fits := slices.ContainsFunc(available, func(o Option) bool { return o.clearance() })
+-	// Only one retry is safe after a confirmed zero-cost refusal. A
+-	// different outlet of the same adapter can share the original outage.
+-	// Prefer an independent adapter only if one has passed all checks and
+-	// can still meet the deadline. Keep same-adapter outlets as fallback.
+-	diverse := slices.ContainsFunc(available, func(o Option) bool {
+-		return o.Failover && o.RejectedAdapter != "" && o.Adapter != o.RejectedAdapter && o.clearance()
+-	})
+-	if len(available) > 0 && (bursts || diverse || fits && slices.ContainsFunc(available, func(o Option) bool { return !o.clearance() })) {
++	if len(available) > 0 && (bursts || fits && slices.ContainsFunc(available, func(o Option) bool { return !o.clearance() })) {
+ 		if fits {
+-			available = slices.DeleteFunc(available, func(o Option) bool {
+-				return !o.clearance() || (diverse && o.Failover && o.RejectedAdapter != "" && o.Adapter == o.RejectedAdapter)
+-			})
++			available = slices.DeleteFunc(available, func(o Option) bool { return !o.clearance() })
+ 		}
+ 		price, eta = available[0].Cost, available[0].Metrics.ETA
+ 		adapter, mixed = available[0].Adapter, false

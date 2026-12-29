@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>映流 Relay · 多站交付实测</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#182e40;font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{width:min(1130px,94%);margin:auto}header{color:#fff;background:#0d2537;border-top:5px solid #36b492;padding:34px 0}header span{font-weight:700;font-size:12px;color:#8be0c7;letter-spacing:2px}h1{font-size:clamp(23px,3vw,34px);margin:5px 0}header p{color:#c1d8eb;margin:0}
+main{padding-bottom:40px}section,article{border-radius:12px;background:white;border:1px solid #dce3ea;padding:20px 23px;margin:15px 0}h2{font-size:20px;margin:0 0 7px}p{margin:9px 0}small,.small{color:#556e7f;font-size:13px}.cards,.halves{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.halves{grid-template-columns:1fr 1fr}.cards article{margin-bottom:0}.cards b{display:block;font-size:30px;color:#007864}.cards b span{font-size:14px;margin-left:4px}
+button{background:white;border:1px solid #bccedb;color:#163244;font:inherit;font-size:14px;border-radius:7px;cursor:pointer;padding:5px 12px}button[aria-pressed=true]{color:white;background:#193e54;border-color:#193e54}.row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 13px;margin:10px 0}.row i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:4px}svg{display:block;width:100%;cursor:crosshair}input{width:100%;accent-color:#017969}.note{background:#eef7f6;padding:12px 16px;border-left:3px solid #117b70;border-radius:4px}.halves div{padding:15px;border:1px solid #dfebef;border-radius:9px}strong{color:#074e65}.table{overflow-x:auto}table{border-collapse:collapse;margin:13px 0 8px;width:100%;font-size:14px}td,th{text-align:right;white-space:nowrap;border-bottom:1px solid #e6ecf0;padding:9px 12px}th{background:#edf3f6;font-weight:600;color:#476274}td:first-child,th:first-child{text-align:left}tr:hover td{background:#f3faf9}
+@media(max-width:740px){.cards{grid-template-columns:1fr 1fr;gap:0 8px}.cards b{font-size:24px}.halves{grid-template-columns:1fr}article,section{padding:13px 11px}article{font-size:13px}button{font-size:12px;padding:5px 7px}.row{font-size:12px;gap:6px 8px}h2{font-size:18px}header{padding:21px 0}
+table,tbody{display:block;min-width:0}thead{display:none}tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;border-top:1px solid #dfe5ea;padding:8px 0}td{border:0;text-align:left;white-space:normal;overflow-wrap:anywhere;padding:0;font-size:13px}td:first-child{grid-column:1/-1;font-weight:bold}td:not(:first-child):before{content:attr(data-label);display:block;color:#5a7283;font-size:12px}}
+</style></head>
+<body><header><div><span>映流 RELAY　 /　 星创模拟器　 /　 本地实测</span>
+<h1>多租户与多渠道交付表现</h1><p id="sub"></p></div></header>
+<main><div id="cards" class="cards"></div>
+<section><h2>站点负载与故障时间线</h2>
+<div id="modes" class="row"><button>累计成功交付</button><button>占用名额</button><button>近 60 秒查单</button><button>近 60 秒交付</button></div>
+<div id="legend" class="row"></div>
+<svg id="plot" viewBox="0 0 1000 265" role="img" aria-label="各站点按秒变化趋势，橙色为停止接单，红色为进程停机"></svg>
+<input type="range" min="0" value="130" id="clock" aria-label="选择采样秒数">
+<p class="small" id="caption"></p><div id="impact" class="halves"></div></section>
+<section><h2>每分钟的交付量</h2><div class="table" id="minutes"></div><div class="note" id="drain"></div></section>
+<section><h2>渠道调度与定价</h2><div id="channels" class="table"></div><p class="small" id="choice"></p>
+<div class="row" id="filters"></div><div id="routes" class="table"></div></section>
+<section><h2>租户结算与隔离</h2><div id="tenant" class="table"></div><p class="note" id="money"></p>
+<p id="quality"></p><p class="small">服务、负载生成器、数据库均在一台电脑。使用咔嚓 Snap 开发 S3 和固定 5 秒小样，按请求时长核算。数据不代表真实模型或公网大文件的生产容量。</p></section></main>
+<script>
+const d=@@DATA@@,s=@@SERIES@@,el=id=>document.getElementById(id),n=(v,k=2)=>v.toLocaleString('zh-CN',{maximumFractionDigits:k}),money=x=>'¥'+n(x/1e6,3),c=d.config,t=d.totals;
+const sites=c.stations.map(x=>x.code),colors=['#006e69','#3567c5','#bc5216','#8245ab'];
+const table=(h,rr)=>'<table><thead><tr>'+h.map(q=>'<th>'+q+'</th>').join('')+'</tr></thead><tbody>'+rr.map(r=>'<tr>'+r.map((v,i)=>'<td data-label="'+h[i]+'">'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+el('sub').textContent=c.start.slice(0,10)+'　·　8 租户　·　4 个独立站点　·　四服务各两副本　·　'+c.per_tenant*8+' 笔最大在途　·　持续 '+c.duration+' 秒';
+el('cards').innerHTML=[['含故障的持续交付',n(d.active.per_minute),'单/分',d.active.delivered+' 笔在加压期间完成'],['恢复后最后两分钟',n(d.healthy.per_minute),'单/分',d.healthy.delivered+' 笔在这两分钟完成'],['全部成功交付',t.delivered,'笔','另有 '+t.failed+' 笔预设失败'],['账务异常订单',t.erroneous_orders,'笔','核对 '+t.orders+' 笔客户及采购流水']].map(r=>'<article>'+r[0]+'<b>'+r[1]+'<span>'+r[2]+'</span></b><small>'+r[3]+'</small></article>').join('');
+const press=(id,i)=>[...el(id).children].forEach((a,j)=>a.setAttribute('aria-pressed',i===j));
+const axis=el('clock'),end=s.length-1,X=v=>50+v/end*935;
+axis.max=end;
+let mode=0;
+function draw(){
+ press('modes',mode);
+ const ix=+axis.value,vals=s.map((r,i)=>r.map((q,j)=>mode===3?q[0]-s[Math.max(0,i-60)][j][0]:q[mode]));
+ let max=[Math.ceil(Math.max(...vals.at(-1))/4)*4,12,60,40][mode];
+ const Y=v=>232-202*v/max;
+ let out='',marker='';
+ for(const [w,col] of [[d.soft,'#fff0cf'],[d.hard,'#ffe3e4'],[{start:c.duration,end:end},'#eef2f6']]){
+ out+='<rect x="'+X(w.start)+'" width="'+(X(w.end)-X(w.start))+'" y="20" height="212" fill="'+col+'"/>'}
+ for(let i=0;i<=4;i++){let h=max*i/4;out+='<path stroke="#dbe4ec" d="M50 '+Y(h)+'H985"/><text x="40" y="'+(Y(h)+5)+'" text-anchor="end" font-size="15" fill="#435e75">'+h+'</text>'}
+ for(let sec=0;sec<=end-5;sec+=60)out+='<text x="'+X(sec)+'" y="256" text-anchor="middle" fill="#546c80" font-size="15">'+sec+'s</text>';
+ out+='<path stroke="#273b4c" d="M'+X(ix)+' 16V232"/>';
+ let legend='<b>'+ix+' 秒</b>';
+ sites.forEach((name,j)=>{
+ let v=vals[ix][j],color=colors[j];
+ out+='<polyline fill="none" stroke="'+color+'" stroke-width="2.8" stroke-linejoin="round" points="'+vals.map((p,i)=>X(i)+','+Y(p[j])).join(' ')+'"/>';
+ marker+='<circle cx="'+X(ix)+'" cy="'+Y(v)+'" r="5" fill="'+color+'"/>';
+ legend+='<span><i style="background:'+color+'"></i>'+name+'　<b>'+v+'</b></span>'});
+ el('legend').innerHTML=legend;el('plot').innerHTML=out+marker;
+}
+el('plot').onpointermove=e=>{const box=el('plot').getBoundingClientRect();axis.value=((e.clientX-box.left)/box.width*1000-50)*end/935;draw()};
+axis.oninput=draw;[...el('modes').children].forEach((b,j)=>b.onclick=()=>{mode=j;draw()});draw();
+el('caption').textContent='移动指针或拖动时间轴。橙色为 2 号站拒绝新单，红色为 3 号站进程中断，灰色为停止发单后等待排空。查单及名额按秒采样。';
+el('impact').innerHTML=[d.soft,d.hard].map((q,i)=>'<div><strong>'+q.site+' · '+(i?'进程中断':'停止接单')+' '+n(q.seconds)+' 秒</strong><br>其他站派发 '+q.dispatched+' 笔，故障站派发 '+q.unavailable_sent+' 笔。'+q.original+' 笔原有任务中 '+q.original_finished+' 笔成功。恢复后 '+n(q.first_new_after_up_s,3)+' 秒再次接单。'+(i?'原有任务最晚在恢复后 '+n(q.last_delivery_after_up_s)+' 秒完成。':'')+'</div>').join('');
+el('minutes').innerHTML=table(['加压窗口','新建','首次派发',...sites,'成功合计'],d.windows.map(w=>[w.start+'–'+w.end+' 秒',w.submitted,w.dispatched,...w.by_site,w.delivered]));
+el('drain').textContent='停止提交后再用 '+n(d.drain)+' 秒交付 '+d.during_drain+' 笔。计入排空，全程平均 '+n(d.overall_per_minute)+' 单/分钟。所有成功订单的交付 P50 为 '+n(d.p50)+' 秒，P95 为 '+n(d.p95)+' 秒。';
+el('channels').innerHTML=table(['站点','豆/秒','豆/条','并发峰值 / 上限','查单峰值/分','成功','失败','采购净额'],d.stations.map(a=>[a.code,a.second,a.fixed,a.key_peak+' / '+a.limit,a.poll_peak,a.delivered,a.failed,money(a.purchase_mu)]));
+el('choice').textContent=d.multi_candidate+' 笔派发可跨站比价。所有选中报价均为调度时可用候选中的最低采购价。各站独立核对原始回执、账单和流水。';
+el('filters').innerHTML=['全部站点',...sites].map(x=>'<button>'+x+'</button>').join('');
+function route(i){press('filters',i);el('routes').innerHTML=table(['站点','时长','采购方式','豆/单','成功','客户实扣','采购净额'],d.routes.filter(r=>!i||r.code===sites[i-1]).map(r=>[r.code,r.seconds+' 秒',r.model.endsWith('SECONDS')?'按秒':'按条',r.price_beans,r.delivered,money(r.captured_mu),money(r.purchase_mu)]))}
+[...el('filters').children].forEach((x,i)=>x.onclick=()=>route(i));route(0);
+el('tenant').innerHTML=table(['租户','成功','失败','排队 P95 秒','交付 P95 秒','客户实扣','释放','差额'],d.tenants.map(r=>[r.name,r.delivered,r.failed,n(r.queue_p95_ms/1000),n(r.p95),money(r.captured_mu),money(r.released_mu),money(r.drift_mu)]));
+el('money').textContent='累计冻结 '+money(t.authorized_mu)+'，实扣 '+money(t.captured_mu)+'，释放 '+money(t.released_mu)+'。模拟采购净额 '+money(t.purchase_mu)+'。';
+el('quality').textContent=d.http.counts['foreign:404']+' 次跨租户查询均未读到订单。抽查 '+d.verified.download_checks+' 组租户和站点的签名下载，文件内容全部一致。上游无重复提交，客户无重复扣款。';
+</script></body></html>

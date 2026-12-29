@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>映流 Relay · 长任务交付与采购对照</title>
+<style>
+:root{color-scheme:dark;--page:#0d1119;--card:#151c28;--line:#293548;--fg:#edf4fe;--sub:#acbcd2;--old:#aeaaed;--new:#51d2bc;--warn:#ffc485}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--fg);font:15px/1.6 "PingFang SC","Microsoft Yahei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1240px;padding:28px 28px 60px;margin:auto}header,.split,.tabs,.legend{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header{font-size:14px;color:var(--sub);border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:26px}
+.brand{display:flex;align-items:center;color:var(--fg);font-weight:650;gap:10px;font-size:16px}
+.mark{display:inline-block;width:24px;height:20px;transform:skew(-18deg);border-left:6px solid var(--new);border-right:6px solid var(--new);position:relative}
+.mark:before{content:"";position:absolute;inset:0 3px;background:var(--new)}
+h1,h2{letter-spacing:-.02em;line-height:1.25;margin:0 0 8px}h1{font-size:clamp(29px,3.2vw,40px)}h2{font-size:21px}p{margin:6px 0;color:var(--sub)}
+small,footer,.muted,.note{font-size:13px;color:var(--sub)}b{font-weight:620}strong{color:var(--fg)}.fine{font-size:13px}footer{line-height:1.85;padding-top:12px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:24px 0 18px}
+.cards>div,section{background:var(--card);border:1px solid var(--line);border-radius:14px;min-width:0}
+.cards>div{padding:16px 20px}.cards b{display:block;margin:4px 0;font-size:clamp(21px,2.35vw,30px);line-height:1.4;white-space:nowrap}
+section{margin:16px 0;padding:22px 24px}.split{margin-bottom:12px}.split h2{margin:0}.tabs{justify-content:flex-start;gap:4px}
+button{border:1px solid transparent;font:inherit;font-size:14px;padding:6px 11px;color:var(--sub);background:transparent;border-radius:7px;cursor:pointer}
+button:hover{color:var(--fg);background:#1d2635}button[aria-pressed=true]{background:#263d45;color:#92f1df;border-color:#395864}
+button:focus-visible{outline:2px solid var(--new);outline-offset:2px}
+.legend{justify-content:flex-start;font-size:13px;color:var(--sub)}.legend span:before{display:inline-block;content:"";width:10px;height:10px;border-radius:3px;background:var(--old);margin-right:6px}.legend span+span:before{background:var(--new)}
+.scroll{overflow-x:auto;overscroll-behavior-x:contain}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right;font-size:14px}
+th{font-weight:500;color:var(--sub);font-size:13px}td,th{padding:11px 10px;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left;padding-left:0}td:last-child,th:last-child{padding-right:0}tbody tr:hover{background:#1b2434}
+.old{color:var(--old)}.new{color:var(--new)}.caution{color:var(--warn)}.arrow{margin:0 6px;color:#71839c}.change{display:block;font-size:12px}
+.note{margin:14px 0 0}.topline{border-top:1px solid var(--line);padding-top:18px;margin-top:22px}
+.chart{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;gap:28px;margin-top:20px}
+#plot{display:block;width:100%}#plot text{fill:var(--sub);font-size:13px}#plot .grid{stroke:var(--line)}.switch{font-size:14px}.switch .split{margin-top:12px;margin-bottom:6px}
+.bar{height:7px;background:var(--line);margin:5px 0;border-radius:4px;overflow:hidden}.bar span{height:100%;display:block;background:var(--old);border-radius:4px;min-width:0}.bar+.bar span{background:var(--new)}
+.flag{color:var(--new);font-size:13px;font-weight:600}
+aside{border-left:3px solid #637694;padding:0 14px;margin:17px 0 2px;color:var(--sub);line-height:1.8;font-size:14px}
+@media(max-width:900px){.cards{grid-template-columns:1fr 1fr}.chart{grid-template-columns:1fr;gap:12px}.cards b{font-size:26px}}
+@media(max-width:600px){main{padding:18px 12px 36px}section{padding:17px 14px}.cards{gap:9px;margin:16px 0}.cards>div{padding:12px}.cards b{font-size:20px}.cards small{font-size:12px}button{font-size:13px;padding:6px 8px}h2{font-size:18px}td,th{padding:10px 8px}#plot text{font-size:18px}}
+@media print{*{color:#131c2c!important;background:white!important}.old{color:#564585!important}.new{color:#006d5c!important}main{padding:0}section,.cards>div{break-inside:avoid;padding:10px}.scroll{overflow:visible}td,th{padding:4px;font-size:10px}.tabs button[aria-pressed=false]{display:none}.bar{display:none}.change{font-size:10px}#plot text{fill:#212132}}
+#curve{width:100%;max-height:285px;overflow:visible}#curve text{font:13px system-ui;fill:var(--sub)}
+h2{font-size:21px}.live{color:var(--new);display:flex;align-items:center;gap:8px}.live:before{content:"";width:8px;height:8px;background:var(--new);border-radius:50%}.sub{display:block;font-size:12px;color:var(--sub)}
+.bottom{margin-top:18px;border-top:1px solid var(--line);padding-top:18px}
+#top-info{max-width:900px}.cards b{font-size:clamp(19px,2vw,27px)}
+.cards>div:nth-child(3) b{font-size:clamp(16px,1.6vw,21px);line-height:1.8}
+@media(max-width:1080px){.cards{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.cards b{font-size:16px}.cards>div:nth-child(3) b{display:flex;flex-wrap:wrap;line-height:1.4}.cards .arrow{margin:0 4px}}
+@media(max-width:355px){.cards{grid-template-columns:1fr}}
+</style></head>
+<body><main>
+<header><div class="brand"><i class="mark"></i> 映流 Relay <span class="muted">/　调度实验</span></div><div class="live">本地模拟　·　成本优先为默认</div></header>
+<h1>长任务交付与采购对照</h1>
+<p id="top-info">星创双 Key 与 Pokoo 单 Key　·　8 租户　·　四服务各双副本　·　生成耗时 30～600 秒</p>
+<div id="cards" class="cards"></div>
+<section>
+<div class="split"><h2>四服务全链路实测</h2><div class="legend"><span>优化前</span><span>优化后</span></div></div>
+<div class="scroll"><table id="perf"></table></div>
+<p class="note">每组 144 单，按三轮连续注入，第 330 秒提交末批请求后继续处理至清空。全程吞吐计到最后一笔终态，注入期吞吐仅统计前 330 秒。两者都只计完成转存的订单。金额按测试合同折算人民币。</p>
+<div class="split topline"><h2>交付进度</h2><div class="tabs" id="policy" aria-label="策略"></div></div>
+<div class="chart"><svg id="curve" viewBox="0 0 590 255" role="img" aria-label="累计完成转存的订单数"></svg><div class="scroll"><table id="detail"></table></div></div>
+<p class="note" id="note"></p>
+<div class="scroll bottom"><table id="waves"></table></div>
+<p class="note">三轮订单分别从第 0、120、240 秒开始提交。前一轮的任务可与下一轮同时在途，每轮按建单批次归属。轮间共享队列、资金池和历史观测。排队和生成峰值按约 1 秒间隔采样。</p>
+</section>
+<section>
+<div class="split"><h2>跨站切换</h2><div id="direction" class="tabs" aria-label="切换方向"></div></div>
+<p>从首站明确拒绝到备用站发出请求，限最终交付的订单。双站都拒绝的订单单独核账。</p>
+<div class="split bottom"><div id="sample" class="tabs" aria-label="匹配方法"></div><span class="muted">单位为秒</span></div>
+<div class="scroll"><table id="transfer"></table></div>
+<aside id="match-note"></aside>
+</section>
+<section><h2>账务与异常</h2><div class="scroll"><table id="finance"></table></div>
+<p id="finance-note" class="note"></p>
+<div class="scroll bottom"><table id="errors"></table></div>
+<p class="note">Redis 超时按 Worker 套接字日志行数统计，一次抖动可能产生多行。三批错峰启动，旧版和首版调整、首版调整和最终版各有重叠。旧版和首版调整都有时段叠加后续组的编译与启动。资源竞争会影响吞吐与延时，不能用一组日志推算故障发生率。</p></section>
+<section><h2>两次调整的记录</h2>
+<p>首版提前放开低价线路的部分容量。最终版再按排队时长调节重试频率，修正改派容量，并提高四倍以上价差的速度门槛。每个版本执行相同的三轮请求。</p>
+<div class="scroll"><table id="pilot"></table></div>
+<p class="note">本表以旧版、首版调整、最终版为顺序。清空队列所需时间容易受最后一笔长任务影响，另列自首次注入至完成 95% 成功交付的时间。</p></section>
+<section><div class="split"><h2>独立调度回放</h2><div id="replay" class="tabs" aria-label="回放样本"></div></div>
+<p>每组 3 个种子，每轮 720 单，持续注入 57 分 20 秒。使用生产调度函数和虚拟时钟，查单完成即计交付，不含数据库、网络或对象转存。以下指标不与实测合并。</p>
+<div class="scroll"><table id="virtual"></table></div>
+<p class="note">总交付数除以三轮累计用时得到全程吞吐，切换均值按切换笔数加权。调参组用于选取等待预算与高价线路评分，独立验证组使用不同种子。超期订单也计入失败和解冻。</p>
+</section>
+<footer>同一轮三个策略均使用相同订单、模型、时长、故障条件和模拟采购价。全链路包含 Seedance 2.6、Seedance 2.5 与 HappyWan。模拟器实际等待设定的生成秒数，上传固定的 5 秒样片到 Snap 开发存储。客户按请求时长计费。本页不包含真实上游交易。</footer>
+</main>
+<script>
+(()=>{
+"use strict"
+const data={{DATA}}, runs=data.policies, t=data.totals
+const names={cost:'成本优先',speed:'速度优先',balanced:'均衡'},keys=Object.keys(names),$=id=>document.getElementById(id)
+const sm=x=>x==null?'—':x.toLocaleString('en-US'), n=(x,k=2)=>x==null?'—':x.toFixed(k), money=(x,p=2)=>'¥'+(x/1e6).toLocaleString('en-US',{minimumFractionDigits:p,maximumFractionDigits:p})
+const pair=(a,b,fmt=n)=>'<span class="old">'+fmt(a)+'</span><span class="arrow">→</span><span class="new">'+fmt(b)+'</span>'
+const delta=(a,b,up=false)=>{
+  if(!a||b==null)return ''
+  const change=(b-a)/a*100
+  return '<span class="change '+(Math.abs(change)<.005?'muted':(change>0)===up?'new':'caution')+'">'+(change>0?'+':'')+n(change)+'%</span>'
+}
+const metric=(a,b,up=false,fmt=n)=>pair(a,b,fmt)+delta(a,b,up)
+const numberPair=(a,b)=>pair(a,b,sm)
+function tbl(id,head,rows){
+  const row=(cells,cell)=>'<tr>'+cells.map(c=>'<'+cell+'>'+c+'</'+cell+'>').join('')+'</tr>'
+  $(id).innerHTML='<thead>'+row(head,'th')+'</thead><tbody>'+rows.map(c=>row(c,'td')).join('')+'</tbody>'
+}
+function tabs(id,labels,action){
+  const parent=$(id)
+  const select=val=>{
+    for(const b of parent.children)b.setAttribute('aria-pressed',String(b.value===val))
+    action(val)
+  }
+  for(const [value,label] of Object.entries(labels)){
+    const b=document.createElement('button')
+    b.value=value;b.textContent=label;b.onclick=()=>select(value);parent.appendChild(b)
+  }
+  select(Object.keys(labels)[0])
+}
+const a=t.before,b=t.after,sw=data.switches.all.all
+const num3=x=>n(x,3), cost=x=>money(x,2), perItem=x=>money(x,3)
+$('cards').innerHTML=[
+ ['成功交付 · 笔',numberPair(a.delivered,b.delivered),'每版 '+sm(b.orders)+' 笔唯一订单'],
+ ['平均切换 · 秒',pair(sw.before.mean,sw.after.mean),numberPair(sw.before.n,sw.after.n)+' 笔成功改派'],
+ ['模拟采购总额',pair(a.purchase_mu,b.purchase_mu,cost),'三个策略合计'],
+ ['账务差异',pair(a.drift_mu,b.drift_mu,cost),'客户实扣 '+cost(b.charged_mu)]
+].map(([h,v,f])=>'<div>'+h+'<b>'+v+'</b><small>'+f+'</small></div>').join('')
+tbl('perf',['策略','全程交付 / 分','注入期交付 / 分','P95 交付 · 秒','平均切换 · 秒','采购总额','单条采购'],keys.map(k=>{
+ const {before:x,after:y,switches:z}=runs[k]
+ return [names[k],metric(x.delivered_per_minute,y.delivered_per_minute,true,num3),metric(x.window_per_minute,y.window_per_minute,true),
+ metric(x.latency.p95,y.latency.p95),metric(z.all.all.before.mean,z.all.all.after.mean),metric(x.purchase_mu,y.purchase_mu,false,cost),
+ pair(x.purchase_mu/x.delivered,y.purchase_mu/y.delivered,perItem)]
+}))
+function draw(k){
+ const {before:x,after:y}=runs[k]
+ const max=Math.ceil(Math.max(x.seconds,y.seconds)/100)*100, X=t=>44+t/max*522, Y=c=>218-184*c/144
+ let g=''
+ for(let c=0;c<=144;c+=36)g+='<path d="M44 '+Y(c)+'h522" stroke="var(--line)"/><text x="34" y="'+(Y(c)+4)+'" text-anchor="end">'+c+'</text>'
+ for(let i=0;i<=5;i++)g+='<text x="'+X(i*max/5)+'" y="241" text-anchor="middle">'+(i*max/5)+'s</text>'
+ g+='<path d="M'+X(330)+' 24V218" stroke="#adb6cc" stroke-dasharray="4 4"/><text x="'+X(330)+'" y="16" text-anchor="middle">停止注入</text>'
+ for(const [r,col] of [[x,"old"],[y,"new"]]){
+  const line="M44 218"+r.curve.map((v,i)=>"H"+X(v)+"V"+Y(i+1)).join('')
+  g+='<path d="'+line+'" fill="none" stroke="var(--'+col+')" stroke-width="2.2" />'
+ }
+ $('curve').innerHTML=g
+ const rows=[['单分钟最多交付 · 笔',r=>sm(r.peak_deliveries)],['同时未结峰值 · 笔',r=>sm(r.peak_outstanding)],['排队峰值 · 采样',r=>sm(r.queue_peak_sampled)],['生成峰值 · 采样',r=>sm(r.processing_peak_sampled)],['排空用时 · 秒',r=>n(r.seconds-330)],['平均首次排队 · 秒',r=>n(r.waiting.mean)],['平均交付 · 秒',r=>n(r.latency.mean)],
+ ['发单至上游终态超出生成时间 · 秒',r=>n(r.post.mean)],['平均每笔受理查单次数',r=>n(r.polls_per_accepted)],['星创 / Pokoo 交付',r=>r.site['STC-01']+' / '+r.site['POK-02']]]
+ tbl('detail',['指标','优化前','优化后'],rows.map(([label,fn])=>[label,fn(x),fn(y)]))
+ $('note').textContent=names[k]+'全程耗时 '+n(x.seconds)+' → '+n(y.seconds)+' 秒。星创采购 '+cost(x.spend['STC-01'])+' → '+cost(y.spend['STC-01'])+'，Pokoo 采购 '+cost(x.spend['POK-02'])+' → '+cost(y.spend['POK-02'])+'。'
+ tbl('waves',['订单批次','交付 / 48','平均交付 · 秒','切换样本','平均切换 · 秒','采购金额'],y.waves.map((v,i)=>{
+   const l=x.waves[i]
+   return ['第 '+(i+1)+' 轮',numberPair(l.delivered,v.delivered),pair(l.latency.mean,v.latency.mean),numberPair(l.switch.n,v.switch.n),pair(l.switch.mean,v.switch.mean),pair(l.buy,v.buy,cost)]
+ }))
+}
+tabs('policy',names,draw)
+let direction="all",cohort="all"
+function failover(){
+ const groups=[...keys.map(k=>[names[k],runs[k].switches]),["三组合计",data.switches]]
+ tbl('transfer',['策略','成功样本','平均','P50','P95','最长'],groups.map(([label,g])=>{
+  const {before:x,after:y}=g[direction][cohort]
+  return [label,numberPair(x.n,y.n),...['mean','p50','p95','maximum'].map(f=>pair(x[f],y[f],num3))]
+ }))
+ const match=data.switches[direction]
+ $('match-note').textContent='同单按策略、订单序号和首站匹配。两版都成功切换的有 '+match.paired.before.n+' 笔，其中 '+match.faster+' 笔缩短等待。P95 使用最近秩法，样本较少时接近最大值。'
+}
+tabs('direction',{all:'双向','STC-01':'星创 → Pokoo','POK-02':'Pokoo → 星创'},k=>{direction=k;failover()})
+tabs('sample',{all:'各版实际改派',paired:'两版同单对照'},k=>{cohort=k;failover()})
+tbl('finance',['版本','客户冻结','实际扣款','失败释放','采购净额','余额差异','重复扣款','未结订单'],[a,b].map((o,i)=>[
+ i?'优化后':'优化前',cost(o.authorized_mu),cost(o.charged_mu),cost(o.released_mu),money(o.purchase_mu,4),cost(o.drift_mu),o.duplicate_captures,o.pending]))
+$('finance-note').textContent='每版 864 次有效创建请求，按租户及幂等键去重。失败 '+b.failed+' 单均解冻。Pokoo 全额退款复核记录 '+a.reviews+' → '+b.reviews+' 笔，净采购已归零。未释放冻结 '+cost(b.customer_held_mu+b.supplier_held_mu)+'，未发现重复受理和死锁。'
+tbl('errors',['策略','429 次数','备用额度使用','提交 503 回放','Redis 超时行','跨租户下载抽验'],keys.map(k=>{
+ const {before:x,after:y}=runs[k]
+ return [names[k],...['limited','spare','retry503','timeouts','checks'].map(f=>numberPair(x[f],y[f]))]
+}))
+tbl('pilot',['策略','版本','全程交付 / 分','达到 95% · 秒','全部终态 · 秒','平均切换 · 秒','采购额','实扣','账差'],
+keys.flatMap(k=>[['旧版',runs[k],'before'],['首版调整',data.pilot.policies[k],'after'],['最终版',runs[k],'after']].map(([label,run,v])=>{
+ const r=run[v]
+ return [names[k],label,num3(r.delivered_per_minute),n(r.progress.p95),n(r.seconds),num3(run.switches.all.all[v].mean),cost(r.purchase_mu),cost(r.charged_mu),cost(r.drift_mu)]
+})))
+tabs('replay',{testing:'独立验证组',tuning:'调参组'},test=>{
+ tbl('virtual',['策略','交付 / 2160','全程交付 / 分','平均切换 · 秒','模拟采购','客户实扣','超期'],keys.map(k=>{
+  const {before:x,after:y}=data[test][k]
+  return [names[k],numberPair(x.delivered,y.delivered),metric(x.throughput,y.throughput,true,num3),metric(x.switch,y.switch),metric(x.purchase_mu,y.purchase_mu,false,cost),
+   pair(x.charged_mu,y.charged_mu,cost),numberPair(x.expired,y.expired)]
+ }))
+})
+})()
+</script></body></html>

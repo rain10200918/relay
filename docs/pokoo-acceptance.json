@@ -1,0 +1,90 @@
+{
+  "mode": "loopback_generation_with_development_S3",
+  "runs": [
+    {
+      "single_with_one_starcreate": {
+        "orders": 7,
+        "submitted": 14,
+        "delivered": 5,
+        "failed": 2,
+        "reference_types": [
+          "image",
+          "video",
+          "audio"
+        ],
+        "pokoo_points": 228,
+        "pokoo_procurement_mu": 22800000,
+        "pokoo_customer_mu": 30500000,
+        "estimate_then_invoice": true,
+        "starcreate_regression": true
+      },
+      "eight_tenants": {
+        "orders": 27,
+        "submitted": 54,
+        "delivered": 25,
+        "failed": 2,
+        "reference_types": [
+          "image",
+          "video",
+          "audio"
+        ],
+        "pokoo_points": 1404,
+        "pokoo_procurement_mu": 140400000,
+        "pokoo_customer_mu": 188000000,
+        "retry_after_ms": 5179,
+        "tenants": 8
+      }
+    },
+    {
+      "single_with_one_starcreate": {
+        "orders": 7,
+        "submitted": 14,
+        "delivered": 5,
+        "failed": 2,
+        "reference_types": [
+          "image",
+          "video",
+          "audio"
+        ],
+        "pokoo_points": 228,
+        "pokoo_procurement_mu": 22800000,
+        "pokoo_customer_mu": 30500000,
+        "estimate_then_invoice": true,
+        "starcreate_regression": true
+      },
+      "eight_tenants": {
+        "orders": 27,
+        "submitted": 54,
+        "delivered": 25,
+        "failed": 2,
+        "reference_types": [
+          "image",
+          "video",
+          "audio"
+        ],
+        "pokoo_points": 1404,
+        "pokoo_procurement_mu": 140400000,
+        "pokoo_customer_mu": 188000000,
+        "retry_after_ms": 5189,
+        "tenants": 8,
+        "restored_in_flight": 1
+      }
+    }
+  ],
+  "pokoo_only": {
+    "orders": 66,
+    "delivered": 58,
+    "failed": 8,
+    "pokoo_points": 3264,
+    "pokoo_procurement_mu": 326400000,
+    "pokoo_customer_mu": 437000000
+  },
+  "reconciliation": {
+    "wallet_drift": 0,
+    "funding_drift": 0,
+    "quota_drift": 0,
+    "customer_held_mu": 0,
+    "procurement_held_mu": 0,
+    "refund_reviews": 4
+  }
+}
